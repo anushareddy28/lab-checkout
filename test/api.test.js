@@ -1,0 +1,79 @@
+import { once } from 'node:events';
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { createApp } from '../server/app.js';
+
+const day = new Date('2026-12-18T08:00:00Z');
+const records = [];
+const repository = {
+  async list() { return records; },
+  async create(value, now) {
+    if (records.some(row => row.tag === value.tag && !row.returnedAt)) {
+      throw Object.assign(new Error('duplicate'), { code: 11000 });
+    }
+    const row = { ...value, createdAt: now, returnedAt: null, _id: (records.length + 1).toString(16).padStart(24, '0') };
+    records.unshift(row);
+    return row;
+  },
+  async markReturned(id, now) {
+    const row = records.find(record => record._id === id);
+    if (row) row.returnedAt ??= now;
+    return row;
+  },
+};
+let server;
+let base;
+
+before(async () => {
+  server = createApp(repository, () => day).listen(0, '127.0.0.1');
+  if (!server.listening) await once(server, 'listening');
+  base = `http://127.0.0.1:${server.address().port}/api/loans`;
+});
+after(() => server && new Promise(resolve => server.close(resolve)));
+
+const valid = { asset: 'Projector', tag: ' pro-1 ', borrower: 'Demo Borrower', due: '2026-12-18', note: 'HDMI cable' };
+const submit = body => fetch(base, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+});
+
+test('creates and lists a loan, blocks a duplicate, returns it safely, then allows reissue', async () => {
+  const response = await submit(valid);
+  assert.equal(response.status, 201);
+  const loan = await response.json();
+  assert.equal(loan.tag, 'PRO-1');
+  assert.equal(loan.status, 'out');
+  const listing = await (await fetch(base)).json();
+  assert.equal(listing.day, '2026-12-18');
+  assert.equal(listing.loans[0].id, loan.id);
+  assert.equal((await submit(valid)).status, 409);
+
+  const endpoint = `${base}/${loan.id}/return`;
+  const firstReturn = await fetch(endpoint, { method: 'PATCH' });
+  assert.equal(firstReturn.status, 200);
+  const returned = await firstReturn.json();
+  assert.equal(returned.status, 'returned');
+  const retried = await (await fetch(endpoint, { method: 'PATCH' })).json();
+  assert.equal(retried.returnedAt, returned.returnedAt);
+  assert.equal((await submit(valid)).status, 201);
+});
+
+test('rejects blank names, past due dates and invalid calendar dates', async () => {
+  const error = await submit({ ...valid, borrower: '   ', due: '2026-12-17' });
+  assert.equal(error.status, 400);
+  assert.deepEqual(Object.keys((await error.json()).fields).sort(), ['borrower', 'due']);
+  assert.equal((await submit({ ...valid, due: '2027-02-29' })).status, 400);
+});
+
+test('returns readable errors for malformed JSON, an invalid ID and a missing loan', async () => {
+  const malformed = await fetch(base, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{' });
+  assert.equal(malformed.status, 400);
+  assert.equal((await malformed.json()).message, 'The request is not valid JSON.');
+  assert.equal((await fetch(base + '/invalid/return', { method: 'PATCH' })).status, 400);
+  assert.equal((await fetch(base + '/ffffffffffffffffffffffff/return', { method: 'PATCH' })).status, 404);
+});
+
+test('shows an earlier due date as overdue', async () => {
+  await repository.create({ ...valid, tag: 'PRO-2', due: '2026-12-17' }, day);
+  const data = await (await fetch(base)).json();
+  assert.equal(data.loans.find(loan => loan.tag === 'PRO-2').status, 'overdue');
+});
