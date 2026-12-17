@@ -22,11 +22,20 @@ jobs:
           --health-retries 15
     env:
       TEST_MONGODB_URI: mongodb://127.0.0.1:27017
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: npm install --no-audit --no-fund
+      - name: Save generated lockfile for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab-checkout-lockfile
+          path: package-lock.json
+          retention-days: 1
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
