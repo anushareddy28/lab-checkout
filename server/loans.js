@@ -1,0 +1,50 @@
+export class InputError extends Error {
+  constructor(message, fields = {}) {
+    super(message);
+    this.fields = fields;
+  }
+}
+
+export function today(now = new Date()) {
+  return now.toISOString().slice(0, 10);
+}
+
+export function isDay(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(+parsed) && today(parsed) === value;
+}
+
+export function readLoan(body, now) {
+  const fields = {};
+  const values = {};
+  for (const [key, label, max, required] of [
+    ['asset', 'Equipment name', 80, true],
+    ['tag', 'Asset tag', 24, true],
+    ['borrower', 'Borrower name', 80, true],
+    ['note', 'Notes', 500, false],
+    ['due', 'Due date', 10, true],
+  ]) {
+    const raw = body?.[key] ?? '';
+    const value = typeof raw === 'string' ? raw.trim() : '';
+    if (typeof raw !== 'string' || value.length > max || (required && !value)) {
+      fields[key] = required ? `${label} is required (up to ${max} characters).` : `${label} must be up to ${max} characters.`;
+    }
+    values[key] = value;
+  }
+
+  values.tag = values.tag.toUpperCase();
+  if (values.tag && !/^[A-Z0-9][A-Z0-9_-]*$/.test(values.tag)) {
+    fields.tag = 'Use letters, numbers, dashes or underscores.';
+  }
+  if (!isDay(values.due) || values.due < today(now)) {
+    fields.due = 'Choose today or a future date.';
+  }
+  if (Object.keys(fields).length) throw new InputError('Check the highlighted fields.', fields);
+  return values;
+}
+
+export function loanStatus(loan, day) {
+  if (loan.returnedAt) return 'returned';
+  return loan.due < day ? 'overdue' : 'out';
+}

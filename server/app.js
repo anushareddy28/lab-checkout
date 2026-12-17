@@ -1,0 +1,68 @@
+import express from 'express';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { InputError, loanStatus, readLoan, today } from './loans.js';
+
+const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+
+function present({ _id, open, ...loan }, day) {
+  return { ...loan, id: String(_id), status: loanStatus(loan, day) };
+}
+
+function route(handler) {
+  return (req, res, next) => Promise.resolve(handler(req, res)).catch(next);
+}
+
+export function createApp(repository, clock = () => new Date()) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use('/api', express.json({ limit: '8kb' }));
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+
+  app.get('/api/loans', route(async (_req, res) => {
+    const day = today(clock());
+    const loans = await repository.list();
+    res.json({ day, loans: loans.map(loan => present(loan, day)) });
+  }));
+
+  app.post('/api/loans', route(async (req, res) => {
+    const now = clock();
+    const payload = readLoan(req.body, now);
+    const loan = await repository.create(payload, now);
+    res.status(201).json(present(loan, today(now)));
+  }));
+
+  app.patch('/api/loans/:id/return', route(async (req, res) => {
+    if (!/^[0-9a-f]{24}$/i.test(req.params.id)) {
+      throw new InputError('Invalid checkout ID.');
+    }
+    const now = clock();
+    const loan = await repository.markReturned(req.params.id, now);
+    if (!loan) return res.status(404).json({ message: 'Checkout not found.' });
+    res.json(present(loan, today(now)));
+  }));
+
+  app.use('/api', (_req, res) => res.status(404).json({ message: 'Endpoint not found.' }));
+  if (existsSync(dist)) app.use(express.static(dist));
+  app.use((error, _req, res, _next) => {
+    if (error instanceof InputError) {
+      return res.status(400).json({ message: error.message, fields: error.fields });
+    }
+    if (error.code === 11000) {
+      const message = 'This asset is already checked out.';
+      return res.status(409).json({ message, fields: { tag: message } });
+    }
+    if (error.type === 'entity.parse.failed') {
+      return res.status(400).json({ message: 'The request is not valid JSON.' });
+    }
+    if (error.type === 'entity.too.large') {
+      return res.status(413).json({ message: 'The request is too large.' });
+    }
+    console.error('API error:', error.name);
+    return res.status(500).json({ message: 'Something went wrong. Please try again.' });
+  });
+  return app;
+}
