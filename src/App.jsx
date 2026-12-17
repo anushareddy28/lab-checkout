@@ -1,0 +1,146 @@
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDownLeft, ArrowUpRight, Box, CalendarClock, Check, CircleAlert, List, Plus, Search } from 'lucide-react';
+import { createLoan, getLoans, returnLoan } from './api.js';
+import { LoanDialog } from './LoanDialog.jsx';
+
+const statuses = {
+  out: { label: 'On loan', icon: ArrowUpRight },
+  overdue: { label: 'Overdue', icon: CalendarClock },
+  returned: { label: 'Returned', icon: Check },
+};
+const tabs = [['all', 'All checkouts'], ['active', 'Active'], ['overdue', 'Overdue'], ['returned', 'Returned']];
+const dateFormat = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const formatDate = value => dateFormat.format(new Date(value));
+
+export function App() {
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
+  const [dialog, setDialog] = useState(null);
+  const [notice, setNotice] = useState('');
+  const registerHeading = useRef(null);
+  const dialogTrigger = useRef(null);
+
+  async function load() {
+    setLoading(true);
+    setFailed(false);
+    try {
+      setData(await getLoans());
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { void load(); }, []);
+
+  function openDialog(loan, trigger) {
+    dialogTrigger.current = trigger;
+    setDialog(loan);
+  }
+
+  function closeDialog() {
+    setDialog(null);
+    requestAnimationFrame(() => {
+      const trigger = dialogTrigger.current;
+      if (trigger?.isConnected) trigger.focus();
+      else registerHeading.current?.focus();
+    });
+  }
+
+  async function save(values) {
+    const created = dialog === 'create';
+    const saved = created ? await createLoan(values) : await returnLoan(dialog.id);
+    setData(current => ({
+      ...current,
+      loans: created
+        ? [saved, ...current.loans].slice(0, 200)
+        : current.loans.map(loan => loan.id === saved.id ? saved : loan),
+    }));
+    if (created) {
+      setQuery('');
+      setFilter('all');
+    }
+    setNotice(created ? `${saved.asset} checked out.` : `${saved.asset} marked returned.`);
+  }
+
+  const loans = data?.loans ?? [];
+  const overdue = loans.filter(loan => loan.status === 'overdue').length;
+  const returned = loans.filter(loan => loan.status === 'returned').length;
+  const active = loans.length - returned;
+  const term = query.trim().toLowerCase();
+  const visible = loans.filter(loan =>
+    (filter === 'all' || (filter === 'active' ? loan.status !== 'returned' : loan.status === filter)) &&
+    (!term || [loan.asset, loan.tag, loan.borrower].some(value => value.toLowerCase().includes(term))),
+  );
+
+  return (
+    <>
+      <header className="masthead">
+        <div className="shell top">
+          <div className="brand"><span className="brand-icon"><Box size={21} strokeWidth={1.8} /></span>Lab Checkout</div>
+          {data && <span className="date">{formatDate(data.day)} <span>UTC</span></span>}
+        </div>
+      </header>
+      <main className="shell">
+        <div className="intro">
+          <div><h1>Equipment loans</h1><p>Record checkouts and see what’s due back.</p></div>
+          <button className="button primary" disabled={!data || failed}
+            onClick={event => openDialog('create', event.currentTarget)}><Plus size={18} /> New checkout</button>
+        </div>
+        {data && <section className="stats" aria-label="Loan summary">
+          <Summary icon={ArrowUpRight} title="Active loans" count={active} />
+          <Summary icon={CalendarClock} title="Overdue" count={overdue} tone="late" />
+          <Summary icon={Check} title="Returned" count={returned} tone="done" />
+        </section>}
+        <section className="register" aria-label="Checkout register">
+          <div className="register-title"><List size={19} /><h2 ref={registerHeading} tabIndex={-1}>Checkout register</h2></div>
+          <div className="toolbar">
+            <nav className="filters" aria-label="Filter checkouts">
+              {tabs.map(([value, label]) => <button key={value} aria-pressed={filter === value}
+                onClick={() => setFilter(value)}>{label}</button>)}
+            </nav>
+            <label className="search"><Search size={17} /><input aria-label="Search equipment, asset tag or borrower"
+              placeholder="Search checkouts" value={query} onChange={event => setQuery(event.target.value)} /></label>
+          </div>
+          {loading ? <p className="empty" role="status">Loading checkouts…</p> : failed ?
+            <div className="empty"><CircleAlert size={24} /><p>Couldn’t load the checkout register.</p><button className="button secondary" onClick={load}>Try again</button></div> :
+            visible.length ? <>
+              <div className="table-scroll">
+                <table>
+                  <thead><tr><th>Equipment</th><th>Borrower</th><th>Due date</th><th>Status</th><th><span className="sr-only">Action</span></th></tr></thead>
+                  <tbody>{visible.map(loan => <LoanRow key={loan.id} loan={loan} onReturn={openDialog} />)}</tbody>
+                </table>
+              </div>
+              <p className="table-footer">Showing {visible.length} of {loans.length} {loans.length === 1 ? 'checkout' : 'checkouts'}</p>
+            </> : <div className="empty"><Box size={26} /><p>{loans.length ? 'No checkouts match these filters.' : 'No checkouts yet.'}</p>
+              {loans.length ? <button className="button secondary" onClick={() => { setFilter('all'); setQuery(''); }}>Clear filters</button>
+                : <button className="button secondary" onClick={event => openDialog('create', event.currentTarget)}>Create a checkout</button>}
+            </div>}
+        </section>
+        <p className="notice" role="status">{notice}</p>
+      </main>
+      {dialog && <LoanDialog day={data.day} loan={dialog === 'create' ? null : dialog} onClose={closeDialog} onSave={save} />}
+    </>
+  );
+}
+
+function Summary({ icon: Icon, title, count, tone = '' }) {
+  return <div className="summary"><div><span>{title}</span><strong>{count}</strong></div><span className={`summary-icon ${tone}`}><Icon size={20} /></span></div>;
+}
+
+function LoanRow({ loan, onReturn }) {
+  const { label, icon: Icon } = statuses[loan.status];
+  return <tr>
+    <td><strong>{loan.asset}</strong><span className="asset-tag">{loan.tag}</span>
+      {loan.note && <details><summary>Notes</summary><p>{loan.note}</p></details>}</td>
+    <td>{loan.borrower}</td>
+    <td className={loan.status === 'overdue' ? 'due-late' : undefined}>{formatDate(loan.due)}</td>
+    <td><span className={`status ${loan.status}`}><Icon size={14} />{label}</span></td>
+    <td className="action">{loan.status === 'returned' ? <span className="quiet return-date">{formatDate(loan.returnedAt)}</span>
+      : <button className="return-button" onClick={event => onReturn(loan, event.currentTarget)}><ArrowDownLeft size={16} /> Return</button>}</td>
+  </tr>;
+}
