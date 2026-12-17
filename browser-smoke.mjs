@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { createServer } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
+import { MongoClient } from 'mongodb';
+import { chromium } from 'playwright';
+
+const mongoUri = process.env.TEST_MONGODB_URI;
+if (!mongoUri) throw new Error('Set TEST_MONGODB_URI to a MongoDB server for the browser test.');
+
+const database = 'lab_checkout_browser_' + randomUUID().replaceAll('-', '');
+const mongo = new MongoClient(mongoUri, { serverSelectionTimeoutMS: 5000 });
+
+async function reservePort() {
+  const listener = createServer();
+  return new Promise((resolve, reject) => {
+    listener.once('error', reject);
+    listener.listen(0, '127.0.0.1', () => {
+      const { port } = listener.address();
+      listener.close(error => error ? reject(error) : resolve(port));
+    });
+  });
+}
+
+async function waitForApi(base, server) {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    if (server.failure || server.exitCode !== null) throw new Error('The application exited during startup.');
+    const response = await fetch(base + '/api/loans', { signal: AbortSignal.timeout(1000) }).catch(() => null);
+    if (response?.ok) return;
+    await delay(100);
+  }
+  throw new Error('The application API did not become ready.');
+}
+
+const port = await reservePort();
+const base = `http://127.0.0.1:${port}`;
+const server = spawn(process.execPath, ['server/index.js'], {
+  env: { ...process.env, MONGODB_URI: mongoUri, MONGODB_DATABASE: database, HOST: '127.0.0.1', PORT: String(port) },
+  stdio: 'inherit',
+});
+server.once('error', error => { server.failure = error; });
+const stopped = new Promise(resolve => server.once('close', resolve));
+let browser;
+
+try {
+  await waitForApi(base, server);
+  browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 390, height: 820 }, hasTouch: true });
+  page.setDefaultTimeout(7000);
+  await page.goto(base);
+  await page.getByText('No checkouts yet.').waitFor();
+
+  const serverDay = await (await fetch(base + '/api/loans')).json();
+  async function createCheckout(tag) {
+    await page.getByRole('button', { name: 'New checkout' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByLabel('Equipment name').fill('Camera kit');
+    await form.getByLabel('Asset tag').fill(tag);
+    await form.getByLabel('Borrower').fill('Test Borrower');
+    await form.getByLabel('Due date').fill(serverDay.day);
+    await form.getByRole('button', { name: 'Create checkout' }).click();
+    return form;
+  }
+
+  const first = await createCheckout('CAM-01');
+  await first.waitFor({ state: 'hidden' });
+  const row = page.getByRole('row').filter({ hasText: 'CAM-01' });
+  await row.getByText('On loan', { exact: true }).waitFor();
+  await page.reload();
+  await row.getByText('On loan', { exact: true }).waitFor();
+
+  const duplicate = await createCheckout('cam-01');
+  await duplicate.getByRole('alert').getByText('This asset is already checked out.').waitFor();
+  await duplicate.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+  await row.getByRole('button', { name: 'Return', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirm return' }).click();
+  await row.getByText('Returned', { exact: true }).waitFor();
+  await page.reload();
+  await row.getByText('Returned', { exact: true }).waitFor();
+
+  const recorded = await mongo.db(database).collection('loans').findOne({ tag: 'CAM-01' });
+  assert.ok(recorded?.returnedAt instanceof Date);
+  assert.equal(recorded.open, false);
+
+  const next = await createCheckout('CAM-01');
+  await next.waitFor({ state: 'hidden' });
+  assert.equal(await mongo.db(database).collection('loans').countDocuments({ tag: 'CAM-01' }), 2);
+  console.log('Browser workflow passed: checkout, duplicate rejection, return, reload and reissue against MongoDB.');
+} finally {
+  try {
+    await browser?.close();
+  } finally {
+    if (server.exitCode === null) server.kill();
+    await stopped;
+    try { await mongo.db(database).dropDatabase(); }
+    finally { await mongo.close(); }
+  }
+}

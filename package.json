@@ -12,7 +12,8 @@
     "build": "vite build",
     "start": "node --env-file-if-exists=.env server/index.js",
     "test": "node --test",
-    "demo:seed": "node --env-file-if-exists=.env server/seed.js"
+    "demo:seed": "node --env-file-if-exists=.env server/seed.js",
+    "test:browser": "node browser-smoke.mjs"
   },
   "dependencies": {
     "express": "4.22.3",
@@ -22,6 +23,7 @@
     "react-dom": "19.2.8"
   },
   "devDependencies": {
+    "playwright": "1.62.1",
     "vite": "7.3.6"
   },
   "overrides": {
