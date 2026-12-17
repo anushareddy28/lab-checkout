@@ -1,0 +1,30 @@
+{
+  "name": "lab-checkout",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "dev:api": "node --env-file-if-exists=.env --watch server/index.js",
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "test": "node --test",
+    "demo:seed": "node --env-file-if-exists=.env server/seed.js"
+  },
+  "dependencies": {
+    "express": "4.22.3",
+    "lucide-react": "0.476.0",
+    "mongodb": "6.21.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "vite": "7.3.6"
+  },
+  "overrides": {
+    "postcss": "8.5.30"
+  }
+}

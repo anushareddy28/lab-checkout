@@ -1,0 +1,77 @@
+# Lab Checkout
+
+Lab Checkout is a small equipment register for a college lab or media room. A lab assistant can record who borrowed an item, see overdue loans and record its return. The asset tag identifies the physical item, so two cameras of the same model can be tracked independently.
+
+![Equipment loan register with four fictional sample records](checkout-register.png)
+
+## What it does
+
+- Records an equipment name, asset tag, borrower, due date and optional notes.
+- Searches by name, tag or borrower and filters active, overdue and returned loans.
+- Allows one active loan per normalized asset tag. Once returned, an item can be issued again.
+- Keeps return history. Repeating a return request preserves the original return time.
+
+## Stack and layout
+
+React and Vite handle the register and dialogs. The browser sends JSON to Express on Node.js. The MongoDB driver stores loans, and a partial unique index enforces one active loan per tag.
+
+| Location | Responsibility |
+|---|---|
+| `src/` | Register, checkout form, API client and styles |
+| `server/app.js` | HTTP routes and consistent error responses |
+| `server/loans.js` | Validation and loan status rules |
+| `server/repository.js` | MongoDB connection, indexes, writes and return transition |
+| `test/` | Rule tests, HTTP workflow tests and MongoDB integration test |
+
+## Run locally
+
+You need Node.js 22.12+ or 24, npm, and either Docker or a MongoDB instance you can connect to.
+
+```sh
+npm install
+cp .env.example .env
+docker compose up -d db
+npm run build
+npm start
+```
+
+Go to <http://127.0.0.1:3001>. If you already have MongoDB, skip Docker and point `MONGODB_URI` in `.env` to your instance. Optionally run `npm run demo:seed` against an empty database to load four fictional records.
+
+For development, run `npm run dev:api` and `npm run dev` in separate terminals, then open the address reported by Vite. The dev proxy expects the default backend port of 3001.
+
+## API
+
+| Method and path | Result |
+|---|---|
+| `GET /api/loans` | Server UTC date and latest 200 loans |
+| `POST /api/loans` | Creates a loan, or returns 400 for invalid fields and 409 for an asset already on loan |
+| `PATCH /api/loans/:id/return` | Records a return or returns the existing returned loan on retry. Unknown IDs give 404 |
+
+The create endpoint expects `asset`, `tag`, `borrower`, `due` (YYYY-MM-DD), and optional `note`. Dates are due through the end of their UTC calendar day.
+
+## Testing
+
+```sh
+npm test
+TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm test
+npm run build
+```
+
+The HTTP tests use an in-memory repository to exercise Express responses. The optional MongoDB test creates a uniquely named database, checks concurrent creation, reconnects to verify persistence, then removes that test database. The GitHub Actions workflow provides a MongoDB service for the tests.
+
+To try the workflow in the browser, create a loan, try its tag again, return it, refresh to check the returned state, and create a new loan for the same tag. The screenshot uses fictional data rendered by the built React app.
+
+## Code0 development review
+
+Code0 was used for read-only implementation and test review in VS Code. The application was checked against the files and tests independently of the extension’s explanations.
+
+| Task | What Code0 helped inspect | Independent check and outcome |
+|---|---|---|
+| Review duplicate loans and repeated returns | Read the Mongo repository and API handler. It identified the partial unique index, the 409 error path and the conditional return update. | Checked the index filter and the exact update predicate in `repository.js`, plus the duplicate-key handler in `app.js`. The winning return keeps its original timestamp. The MongoDB test exercises the concurrent loan rule. |
+| Review date boundaries | Read the validation rules and tests and suggested isolating a past due date. | The original test already exercised that input with other invalid fields. Added an isolated test across UTC midnight to prove the date is the reason for rejection. |
+| Review focus after a return | Traced the dialog and noticed that the fallback moved focus to New checkout when a Return button disappeared. | Checked the event and focus handling in React. Changed the fallback to the register heading so keyboard users stay in the table context. |
+
+
+## Scope
+
+This is a single-desk prototype. It uses local access without login or roles, and the register shows the most recent 200 loans. Refresh the register to recalculate overdue status after UTC midnight. Keep the app local when using personal borrower information.
