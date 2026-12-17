@@ -4,6 +4,12 @@ Lab Checkout is a small equipment register for a college lab or media room. A la
 
 ![Equipment loan register with four fictional sample records](checkout-register.png)
 
+## Try the demo
+
+[Open Lab Checkout](https://anushareddy28.github.io/lab-checkout/) on a phone or desktop. The preview starts with fictional equipment records and saves changes in the current browser. Run the MERN app locally to use MongoDB.
+
+See [the Android and iOS companion](mobile/MOBILE.md) for source and build instructions.
+
 ## What it does
 
 - Records an equipment name, asset tag, borrower, due date and optional notes.
@@ -28,7 +34,7 @@ React and Vite handle the register and dialogs. The browser sends JSON to Expres
 You need Node.js 22.12+ or 24, npm, and either Docker or a MongoDB instance you can connect to.
 
 ```sh
-npm install
+npm ci
 cp .env.example .env
 docker compose up -d db
 npm run build
@@ -55,9 +61,11 @@ The create endpoint expects `asset`, `tag`, `borrower`, `due` (YYYY-MM-DD), and 
 npm test
 TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm test
 npm run build
+npx playwright install chromium
+TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm run test:browser
 ```
 
-The HTTP tests use an in-memory repository to exercise Express responses. The optional MongoDB test creates a uniquely named database, checks concurrent creation, reconnects to verify persistence, then removes that test database. The GitHub Actions workflow provides a MongoDB service for the tests.
+The HTTP tests use an in-memory repository to exercise Express responses. The optional MongoDB test creates a uniquely named database, checks concurrent creation, reconnects to verify persistence, then removes that test database. The browser smoke test drives the built React app against Express and a temporary MongoDB database, then verifies checkout, duplicate rejection, return, and reissue. GitHub Actions runs both test suites with a MongoDB service.
 
 To try the workflow in the browser, create a loan, try its tag again, return it, refresh to check the returned state, and create a new loan for the same tag. The screenshot uses fictional data rendered by the built React app.
 
