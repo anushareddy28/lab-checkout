@@ -33,10 +33,10 @@ export function readLoan(body, now) {
     values[key] = value;
   }
 
-  values.tag = values.tag.toUpperCase();
-  if (values.tag && !/^[A-Z0-9][A-Z0-9_-]*$/.test(values.tag)) {
-    fields.tag = 'Use letters, numbers, dashes or underscores.';
+  if (values.tag && !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(values.tag)) {
+    fields.tag = 'Use ASCII letters, numbers, dashes or underscores.';
   }
+  values.tag = values.tag.toUpperCase();
   if (!isDay(values.due) || values.due < today(now)) {
     fields.due = 'Choose today or a future date.';
   }

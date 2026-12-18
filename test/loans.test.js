@@ -32,3 +32,11 @@ test('rejects the same due date once the UTC day rolls over', () => {
     return true;
   });
 });
+
+test('rejects non-ASCII tags before normalization can expand or disguise them', () => {
+  for (const tag of ['ß', 'é', 'K-1', 'ß'.repeat(24)]) {
+    assert.throws(() => readLoan({ ...loan, tag }, now),
+      error => error instanceof InputError && Boolean(error.fields.tag));
+  }
+  assert.equal(readLoan({ ...loan, tag: 'cam_12-z' }, now).tag, 'CAM_12-Z');
+});
