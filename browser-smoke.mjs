@@ -80,6 +80,16 @@ try {
   await page.waitForFunction(() => document.activeElement?.getAttribute('name') === 'tag');
   await duplicate.getByRole('button', { name: 'Cancel', exact: true }).click();
 
+  const tomorrow = new Date(`${serverDay.day}T00:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const due = tomorrow.toISOString().slice(0, 10);
+  await row.getByRole('button', { name: 'Change due date', exact: true }).click();
+  const dueDialog = page.getByRole('dialog');
+  await dueDialog.getByLabel('Due date', { exact: true }).fill(due);
+  await dueDialog.getByRole('button', { name: 'Save due date' }).click();
+  await dueDialog.waitFor({ state: 'hidden' });
+  await page.getByText('Camera kit due date updated.', { exact: true }).waitFor();
+  assert.equal((await mongo.db(database).collection('loans').findOne({ tag: 'CAM-01' })).due, due);
   await row.getByRole('button', { name: 'Return', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm return' }).click();
   await row.getByText('Returned', { exact: true }).waitFor();
