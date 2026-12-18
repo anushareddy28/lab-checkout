@@ -45,7 +45,18 @@ npm start
 
 Go to <http://127.0.0.1:3001>. If you already have MongoDB, skip Docker and point `MONGODB_URI` in `.env` to your instance. Optionally run `npm run demo:seed` against an empty database to load four fictional records.
 
-For development, run `npm run dev:api` and `npm run dev` in separate terminals, then open the address reported by Vite. The dev proxy expects the default backend port of 3001.
+For development, run `npm run dev:api` and `npm run dev` in separate terminals, then open the address reported by Vite. The Vite dev proxy uses the `PORT` value in `.env`, with 3001 as the default. Restart both development processes after changing it.
+
+### Configuration and troubleshooting
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `MONGODB_URI` | `mongodb://127.0.0.1:27017` in the example | MongoDB connection string |
+| `MONGODB_DATABASE` | `lab_checkout` | Database containing equipment loans |
+| `HOST` | `127.0.0.1` | API listen address |
+| `PORT` | `3001` | API port and Vite proxy target |
+
+If the register cannot load, check `docker compose ps` and `curl http://127.0.0.1:3001/api/health` (substitute your configured port). A 503 response means MongoDB is unavailable. If the API port is occupied, choose an unused port in `.env` and restart the processes. Do not commit your `.env` file.
 
 ## API
 
