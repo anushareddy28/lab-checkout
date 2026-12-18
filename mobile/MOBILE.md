@@ -1,6 +1,6 @@
 # Lab Checkout mobile companion
 
-[Open the phone demo](https://anushareddy28.github.io/lab-checkout/) in Safari or Chrome. The companion uses the same React interface and starts with fictional records. Changes stay in the current browser or app. The MERN project at the repository root is the version that stores shared records in MongoDB.
+[Open the phone demo](https://anushareddy28.github.io/lab-checkout/) in Safari or Chrome. The linked phone demo uses the current React interface and starts with fictional records. The packaged Android/iOS companion source uses the same current dashboard and workflows. Changes stay in the current browser or app. The MERN project at the repository root is the version that stores shared records in MongoDB.
 
 [Lab_Checkout_Mobile_Source.zip](Lab_Checkout_Mobile_Source.zip) contains the React demo, the Android Java and iOS Swift wrappers, and the build scripts. Extract the source archive to its own folder.
 

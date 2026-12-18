@@ -10,6 +10,7 @@
     "dev": "vite --host 127.0.0.1",
     "dev:api": "node --env-file-if-exists=.env --watch server/index.js",
     "build": "vite build",
+    "build:demo": "vite build --mode demo --base ./ --outDir docs --emptyOutDir",
     "start": "node --env-file-if-exists=.env server/index.js",
     "test": "node --test",
     "demo:seed": "node --env-file-if-exists=.env server/seed.js",

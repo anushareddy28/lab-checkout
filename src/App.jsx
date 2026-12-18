@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Box, CalendarClock, Check, CircleAlert, Download, List, Plus, RefreshCw, Search, X } from 'lucide-react';
-import { changeDueDate, createLoan, getLoans, returnLoan } from './api.js';
+import { ArrowDownLeft, ArrowUpRight, Box, CalendarClock, CalendarDays, Check, CircleAlert, Download, List, Plus, RefreshCw, Search, X } from 'lucide-react';
+
 import { LoanDialog } from './LoanDialog.jsx';
 import { downloadCheckouts } from './export.js';
 import { returnConditions } from '../server/loans.js';
@@ -14,9 +14,16 @@ const tabs = [['all', 'All checkouts'], ['active', 'Active'], ['due-today', 'Due
 const dateFormat = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const formatDate = value => dateFormat.format(new Date(value));
 const timestampFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
-const formatTimestamp = value => `${timestampFormat.format(new Date(value))} UTC`;
+const formatTimestamp = value => value ? `${timestampFormat.format(new Date(value))} UTC` : 'Not recorded';
+const dayDifference = (due, day) => Math.round((Date.parse(due) - Date.parse(day)) / 86400000);
+function dueHint(due, day) {
+  const days = dayDifference(due, day);
+  if (days === 0) return 'Due today';
+  if (days < 0) return `${Math.abs(days)} day${days === -1 ? '' : 's'} overdue`;
+  return `In ${days} day${days === 1 ? '' : 's'}`;
+}
 
-export function App() {
+export function App({ service, demo = false }) {
   const [data, setData] = useState(null);
   const [failure, setFailure] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -36,7 +43,7 @@ export function App() {
     setLoading(true);
     setFailure(null);
     try {
-      setData(await getLoans());
+      setData(await service.getLoans());
     } catch (error) {
       setFailure(error.message);
     } finally {
@@ -78,9 +85,9 @@ export function App() {
   async function save(values) {
     const created = dialog.kind === 'create';
     const updatedDue = dialog.kind === 'due';
-    const saved = created ? await createLoan(values)
-      : updatedDue ? await changeDueDate(dialog.loan.id, values.due, dialog.loan.due)
-        : await returnLoan(dialog.loan.id, values);
+    const saved = created ? await service.createLoan(values)
+      : updatedDue ? await service.changeDueDate(dialog.loan.id, values.due, dialog.loan.due)
+        : await service.returnLoan(dialog.loan.id, values);
     setData(current => ({
       ...current,
       loans: created
@@ -99,6 +106,12 @@ export function App() {
   const overdue = loans.filter(loan => loan.status === 'overdue').length;
   const returned = loans.filter(loan => loan.status === 'returned').length;
   const active = loans.length - returned;
+  const dueToday = loans.filter(loan => loan.status === 'out' && loan.due === data?.day).length;
+  function selectSummary(value) {
+    setFilter(value);
+    setQuery('');
+    registerHeading.current?.focus();
+  }
   const term = query.trim().toLowerCase();
   const visible = loans.filter(loan => {
     const matchesFilter = filter === 'all'
@@ -115,24 +128,28 @@ export function App() {
     <>
       <header className="masthead">
         <div className="shell top">
-          <div className="brand"><span className="brand-icon"><Box size={21} strokeWidth={1.8} /></span>Lab Checkout</div>
-          {data && !failure && <span className="date">{formatDate(data.day)} <span>UTC</span></span>}
+          <div className="brand"><span className="brand-icon"><Box size={25} strokeWidth={1.7} /></span><div>Lab Checkout<span>Equipment register</span></div></div>
+          <div className="header-context">
+            {demo && <span className="demo-label">Demo · browser storage</span>}
+            {data && !failure && <span className="date"><CalendarDays size={16} />{formatDate(data.day)} <span>UTC</span></span>}
+          </div>
         </div>
       </header>
       <main className="shell">
         <div className="intro">
-          <div><h1>Equipment loans</h1><p>Record checkouts and see what’s due back.</p></div>
+          <div><h1>Equipment loans</h1><p>Track borrowed equipment, upcoming returns and condition history.</p></div>
           <button className="button primary" disabled={!data || failure || loading}
             onClick={event => openDialog('create', event.currentTarget)}><Plus size={18} /> New checkout</button>
         </div>
         {data && !failure && <section className="stats" aria-label="Loan summary">
-          <Summary icon={ArrowUpRight} title="Active loans" count={active} />
-          <Summary icon={CalendarClock} title="Overdue" count={overdue} tone="late" />
-          <Summary icon={Check} title="Recent returns" count={returned} tone="done" />
+          <Summary icon={ArrowUpRight} title="On loan" count={active} tone="active" value="active" selected={filter === 'active'} onSelect={selectSummary} />
+          <Summary icon={CalendarDays} title="Due today" count={dueToday} tone="today" value="due-today" selected={filter === 'due-today'} onSelect={selectSummary} />
+          <Summary icon={CalendarClock} title="Overdue" count={overdue} tone="late" value="overdue" selected={filter === 'overdue'} onSelect={selectSummary} />
+          <Summary icon={Check} title="Recent returns" count={returned} tone="done" value="returned" selected={filter === 'returned'} onSelect={selectSummary} />
         </section>}
         <section className="register" aria-label="Checkout register">
           <div className="register-title">
-            <List size={19} /><h2 ref={registerHeading} tabIndex={-1}>Checkout register</h2>
+            <div className="section-icon"><List size={19} /></div><div className="register-heading"><h2 ref={registerHeading} tabIndex={-1}>Checkout register</h2>{data && !failure && <span>{visible.length} matching records</span>}</div>
             <button className="button secondary refresh-button" disabled={loading || Boolean(dialog)} onClick={load}>
               <RefreshCw size={15} /> Refresh
             </button>
@@ -167,7 +184,7 @@ export function App() {
               <div className="table-scroll">
                 <table role="table" aria-label="Equipment checkouts">
                   <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Equipment</th><th role="columnheader" scope="col">Borrower</th><th role="columnheader" scope="col">Due date</th><th role="columnheader" scope="col">Status</th><th role="columnheader" scope="col"><span className="sr-only">Action</span></th></tr></thead>
-                  <tbody role="rowgroup">{visible.map(loan => <LoanRow key={loan.id} loan={loan} onReturn={openDialog} />)}</tbody>
+                  <tbody role="rowgroup">{visible.map(loan => <LoanRow key={loan.id} loan={loan} day={data.day} onReturn={openDialog} />)}</tbody>
                 </table>
               </div>
               <div className="table-footer">
@@ -188,11 +205,12 @@ export function App() {
   );
 }
 
-function Summary({ icon: Icon, title, count, tone = '' }) {
-  return <div className="summary"><div><span>{title}</span><strong>{count}</strong></div><span className={`summary-icon ${tone}`}><Icon size={20} /></span></div>;
+function Summary({ icon: Icon, title, count, tone, value, selected, onSelect }) {
+  return <button className={`summary ${tone}`} aria-label={`Filter ${title.toLowerCase()} (${count})`} aria-pressed={selected}
+    onClick={() => onSelect(value)}><div><span>{title}</span><strong>{count}</strong></div><span className="summary-icon"><Icon size={21} /></span></button>;
 }
 
-function LoanRow({ loan, onReturn }) {
+function LoanRow({ loan, day, onReturn }) {
   const { label, icon: Icon } = statuses[loan.status];
   const equipmentId = `asset-${loan.id}`;
   return <tr role="row">
@@ -206,11 +224,12 @@ function LoanRow({ loan, onReturn }) {
         </dl>
       </details></td>
     <td role="cell" className="borrower"><span className="mobile-label" aria-hidden="true">Borrower</span>{loan.borrower}</td>
-    <td role="cell" className={`due ${loan.status === 'overdue' ? 'due-late' : ''}`}><span className="mobile-label" aria-hidden="true">Due date</span>{formatDate(loan.due)}</td>
+    <td role="cell" className={`due ${loan.status === 'overdue' ? 'due-late' : ''}`}><span className="mobile-label" aria-hidden="true">Due date</span>{formatDate(loan.due)}{loan.status !== 'returned' && <span className="due-hint">{dueHint(loan.due, day)}</span>}</td>
     <td role="cell" className="loan-status"><span className={`status ${loan.status}`}><Icon size={14} />{label}</span></td>
-    <td role="cell" className="action">{loan.status === 'returned' ? <span className="quiet return-date">{formatDate(loan.returnedAt)}</span>
-      : <div className="row-actions"><button className="return-button" aria-describedby={equipmentId} onClick={event => onReturn(loan, event.currentTarget, 'due')}>
+    <td role="cell" className="action">{loan.status === 'returned' ? <div className="returned-detail"><span className="return-date">{formatDate(loan.returnedAt)}</span>
+        {loan.returnCondition && <span className={`condition ${loan.returnCondition === 'good' ? 'good' : 'attention'}`}>{returnConditions[loan.returnCondition]}</span>}</div>
+      : <div className="row-actions"><button className="return-button due-button" aria-describedby={equipmentId} onClick={event => onReturn(loan, event.currentTarget, 'due')}>
           Change due date
-        </button><button className="return-button" aria-describedby={equipmentId} onClick={event => onReturn(loan, event.currentTarget)}><ArrowDownLeft size={16} /> Return</button></div>}</td>
+        </button><button className="return-button record-return" aria-describedby={equipmentId} onClick={event => onReturn(loan, event.currentTarget)}><ArrowDownLeft size={16} /> Return</button></div>}</td>
   </tr>;
 }

@@ -74,7 +74,7 @@ export function readReturn(body = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new InputError('Send a JSON return record.');
   const { returnCondition = null, returnNote = '' } = body;
   const fields = {};
-  if (returnCondition !== null && (typeof returnCondition !== 'string' || !Object.hasOwn(returnConditions, returnCondition))) {
+  if (returnCondition !== null && (typeof returnCondition !== 'string' || !Object.prototype.hasOwnProperty.call(returnConditions, returnCondition))) {
     fields.returnCondition = 'Choose a valid return condition.';
   }
   if (typeof returnNote !== 'string' || returnNote.trim().length > 500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(returnNote)) {
