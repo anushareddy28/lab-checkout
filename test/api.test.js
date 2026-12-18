@@ -77,3 +77,16 @@ test('shows an earlier due date as overdue', async () => {
   const data = await (await fetch(base)).json();
   assert.equal(data.loans.find(loan => loan.tag === 'PRO-2').status, 'overdue');
 });
+
+
+test('rejects unsupported media types and prevents caching of API errors', async () => {
+  const wrongType = await fetch(base, { method: 'POST', body: 'borrower=Demo' });
+  assert.equal(wrongType.status, 415);
+  assert.equal(wrongType.headers.get('cache-control'), 'no-store');
+  const invalidJson = await fetch(base, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{' });
+  assert.equal(invalidJson.status, 400);
+  assert.equal(invalidJson.headers.get('cache-control'), 'no-store');
+  const oversized = await submit({ ...valid, note: 'x'.repeat(9000) });
+  assert.equal(oversized.status, 413);
+  assert.equal(oversized.headers.get('cache-control'), 'no-store');
+});

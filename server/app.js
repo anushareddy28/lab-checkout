@@ -16,11 +16,12 @@ function route(handler) {
 export function createApp(repository, clock = () => new Date()) {
   const app = express();
   app.disable('x-powered-by');
-  app.use('/api', express.json({ limit: '8kb' }));
   app.use('/api', (_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
   });
+
+  app.use('/api', express.json({ limit: '8kb' }));
 
   app.get('/api/loans', route(async (_req, res) => {
     const day = today(clock());
@@ -29,6 +30,9 @@ export function createApp(repository, clock = () => new Date()) {
   }));
 
   app.post('/api/loans', route(async (req, res) => {
+    if (!req.is('application/json')) {
+      return res.status(415).json({ message: 'Send checkout data as application/json.' });
+    }
     const now = clock();
     const payload = readLoan(req.body, now);
     const loan = await repository.create(payload, now);
@@ -57,6 +61,9 @@ export function createApp(repository, clock = () => new Date()) {
     }
     if (error.type === 'entity.parse.failed') {
       return res.status(400).json({ message: 'The request is not valid JSON.' });
+    }
+    if (error.type === 'charset.unsupported' || error.type === 'encoding.unsupported') {
+      return res.status(415).json({ message: 'The request encoding is unsupported.' });
     }
     if (error.type === 'entity.too.large') {
       return res.status(413).json({ message: 'The request is too large.' });
