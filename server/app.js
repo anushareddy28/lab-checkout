@@ -89,6 +89,9 @@ export function createApp(repository, clock = () => new Date()) {
     if (error.type === 'entity.too.large') {
       return res.status(413).json({ message: 'The request is too large.' });
     }
+    if (['MongoNetworkError', 'MongoNetworkTimeoutError', 'MongoServerSelectionError', 'MongoTopologyClosedError'].includes(error.name)) {
+      return res.status(503).json({ message: 'The database is temporarily unavailable. Refresh the register before retrying.' });
+    }
     console.error('API error:', error.name);
     return res.status(500).json({ message: 'Something went wrong. Please try again.' });
   });

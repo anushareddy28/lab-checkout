@@ -8,7 +8,10 @@ const records = [];
 let databaseReady = true;
 const repository = {
   async ping() { if (!databaseReady) throw new Error('unavailable'); },
-  async list() { return records; },
+  async list() {
+    if (!databaseReady) throw Object.assign(new Error('internal connection detail'), { name: 'MongoServerSelectionError' });
+    return records;
+  },
   async create(value, now) {
     if (records.some(row => row.tag === value.tag && !row.returnedAt)) {
       throw Object.assign(new Error('duplicate'), { code: 11000 });
@@ -123,6 +126,20 @@ test('health endpoint distinguishes an available database from an unavailable on
     const unavailable = await fetch(endpoint);
     assert.equal(unavailable.status, 503);
     assert.equal((await unavailable.json()).status, 'unavailable');
+  } finally {
+    databaseReady = true;
+  }
+});
+
+
+test('database connectivity errors are reported without exposing connection details', async () => {
+  databaseReady = false;
+  try {
+    const response = await fetch(base);
+    assert.equal(response.status, 503);
+    const body = await response.json();
+    assert.match(body.message, /temporarily unavailable/);
+    assert.doesNotMatch(body.message, /internal connection detail/);
   } finally {
     databaseReady = true;
   }
