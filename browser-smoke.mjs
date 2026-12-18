@@ -67,7 +67,7 @@ try {
   await first.waitFor({ state: 'hidden' });
   const row = page.getByRole('row').filter({ hasText: 'CAM-01' });
   await row.getByText('On loan', { exact: true }).waitFor();
-  await page.reload();
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await row.getByText('On loan', { exact: true }).waitFor();
 
   const duplicate = await createCheckout('cam-01');

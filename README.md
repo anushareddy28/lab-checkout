@@ -13,7 +13,7 @@ See [the Android and iOS companion](mobile/MOBILE.md) for source and build instr
 ## What it does
 
 - Records an equipment name, asset tag, borrower, due date and optional notes.
-- Searches by name, tag or borrower and filters active, overdue and returned loans.
+- Searches by name, tag or borrower and filters active, overdue and returned loans. Refresh retrieves changes from MongoDB without clearing the current search.
 - Allows one active loan per normalized asset tag. Once returned, an item can be issued again.
 - Keeps return history. Repeating a return request preserves the original return time.
 

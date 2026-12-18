@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Box, CalendarClock, Check, CircleAlert, List, Plus, Search } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Box, CalendarClock, Check, CircleAlert, List, Plus, RefreshCw, Search } from 'lucide-react';
 import { createLoan, getLoans, returnLoan } from './api.js';
 import { LoanDialog } from './LoanDialog.jsx';
 
@@ -88,16 +88,21 @@ export function App() {
       <main className="shell">
         <div className="intro">
           <div><h1>Equipment loans</h1><p>Record checkouts and see what’s due back.</p></div>
-          <button className="button primary" disabled={!data || failed}
+          <button className="button primary" disabled={!data || failed || loading}
             onClick={event => openDialog('create', event.currentTarget)}><Plus size={18} /> New checkout</button>
         </div>
-        {data && <section className="stats" aria-label="Loan summary">
+        {data && !failed && <section className="stats" aria-label="Loan summary">
           <Summary icon={ArrowUpRight} title="Active loans" count={active} />
           <Summary icon={CalendarClock} title="Overdue" count={overdue} tone="late" />
           <Summary icon={Check} title="Returned" count={returned} tone="done" />
         </section>}
         <section className="register" aria-label="Checkout register">
-          <div className="register-title"><List size={19} /><h2 ref={registerHeading} tabIndex={-1}>Checkout register</h2></div>
+          <div className="register-title">
+            <List size={19} /><h2 ref={registerHeading} tabIndex={-1}>Checkout register</h2>
+            <button className="button secondary refresh-button" disabled={loading || Boolean(dialog)} onClick={load}>
+              <RefreshCw size={15} /> Refresh
+            </button>
+          </div>
           <div className="toolbar">
             <nav className="filters" aria-label="Filter checkouts">
               {tabs.map(([value, label]) => <button key={value} aria-pressed={filter === value}

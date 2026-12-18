@@ -40,6 +40,7 @@ h1 { margin: 0; font-size: clamp(2rem, 4vw, 2.9rem); font-weight: 720; letter-sp
 .register { border: 1px solid var(--border); border-radius: 10px; background: white; }
 .register-title { padding: 18px 19px 8px; display: flex; align-items: center; gap: 8px; }
 .register-title svg { color: var(--green); }
+.refresh-button { margin-left: auto; padding: 6px 9px; font-size: 12px; }
 h2 { margin: 0; font-size: 17px; }
 .toolbar { padding: 9px 19px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .filters { display: flex; flex-wrap: wrap; gap: 4px; }
