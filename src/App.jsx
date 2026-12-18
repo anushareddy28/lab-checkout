@@ -193,8 +193,9 @@ function Summary({ icon: Icon, title, count, tone = '' }) {
 
 function LoanRow({ loan, onReturn }) {
   const { label, icon: Icon } = statuses[loan.status];
+  const equipmentId = `asset-${loan.id}`;
   return <tr role="row">
-    <td role="cell" className="equipment"><strong>{loan.asset}</strong><span className="asset-tag">{loan.tag}</span>
+    <td role="cell" className="equipment"><div id={equipmentId}><strong>{loan.asset}</strong><span className="asset-tag">{loan.tag}</span></div>
       <details className="loan-details"><summary>Loan details</summary>
         <dl><dt>Checked out</dt><dd>{formatTimestamp(loan.createdAt)}</dd>
           {loan.returnedAt && <><dt>Returned on</dt><dd>{formatTimestamp(loan.returnedAt)}</dd></>}
@@ -205,8 +206,8 @@ function LoanRow({ loan, onReturn }) {
     <td role="cell" className={`due ${loan.status === 'overdue' ? 'due-late' : ''}`}><span className="mobile-label" aria-hidden="true">Due date</span>{formatDate(loan.due)}</td>
     <td role="cell" className="loan-status"><span className={`status ${loan.status}`}><Icon size={14} />{label}</span></td>
     <td role="cell" className="action">{loan.status === 'returned' ? <span className="quiet return-date">{formatDate(loan.returnedAt)}</span>
-      : <div className="row-actions"><button className="return-button" onClick={event => onReturn(loan, event.currentTarget, 'due')}>
+      : <div className="row-actions"><button className="return-button" aria-describedby={equipmentId} onClick={event => onReturn(loan, event.currentTarget, 'due')}>
           Change due date
-        </button><button className="return-button" onClick={event => onReturn(loan, event.currentTarget)}><ArrowDownLeft size={16} /> Return</button></div>}</td>
+        </button><button className="return-button" aria-describedby={equipmentId} onClick={event => onReturn(loan, event.currentTarget)}><ArrowDownLeft size={16} /> Return</button></div>}</td>
   </tr>;
 }

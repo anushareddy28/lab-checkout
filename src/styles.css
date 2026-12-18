@@ -117,7 +117,11 @@ dialog::backdrop { background: #16271e65; }
   td.due { grid-column: 2; grid-row: 2; }
   td.action { grid-column: 1 / -1; grid-row: 3; }
   .mobile-label { display: block; margin-bottom: 3px; color: var(--quiet); font-size: 11px; font-weight: 500; }
-  .return-button { min-height: 40px; }
+  .button, .return-button, .filters button, .sort-control select, .icon-button { min-height: 44px; }
+  .search { min-height: 44px; }
+  .clear-search { min-width: 32px; min-height: 32px; }
+  .icon-button { min-width: 44px; }
+  dialog { max-height: calc(100dvh - 32px); overflow: auto; }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .form-grid input, .form-grid textarea { font-size: 16px; }
 }
