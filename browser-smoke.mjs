@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { MongoClient } from 'mongodb';
@@ -52,10 +53,10 @@ try {
   await page.getByText('No checkouts yet.').waitFor();
 
   const serverDay = await (await fetch(base + '/api/loans')).json();
-  async function createCheckout(tag) {
+  async function createCheckout(tag, equipment = 'Camera kit') {
     await page.getByRole('button', { name: 'New checkout' }).click();
     const form = page.getByRole('dialog');
-    await form.getByLabel('Equipment name').fill('Camera kit');
+    await form.getByLabel('Equipment name').fill(equipment);
     await form.getByLabel('Asset tag').fill(tag);
     await form.getByLabel('Borrower').fill('Test Borrower');
     await form.getByLabel('Due date').fill(serverDay.day);
@@ -92,7 +93,19 @@ try {
   const next = await createCheckout('CAM-01');
   await next.waitFor({ state: 'hidden' });
   assert.equal(await mongo.db(database).collection('loans').countDocuments({ tag: 'CAM-01' }), 2);
-  console.log('Browser workflow passed: checkout, duplicate rejection, return, reload and reissue against MongoDB.');
+  const adapter = await createCheckout('AD-02', 'Adapter');
+  await adapter.waitFor({ state: 'hidden' });
+  await page.getByLabel('Sort checkouts').selectOption('equipment');
+  assert.ok((await page.getByRole('row').nth(1).innerText()).includes('AD-02'));
+  await page.getByRole('button', { name: 'Active', exact: true }).click();
+  await page.getByLabel('Search equipment, asset tag or borrower').fill('AD-02');
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV', exact: true }).click();
+  const download = await downloading;
+  const contents = await readFile(await download.path(), 'utf8');
+  assert.ok(contents.includes('AD-02'));
+  assert.ok(!contents.includes('CAM-01'));
+  console.log('Browser workflow passed: checkout, duplicate rejection, return, reload, reissue, sorting and filtered CSV export against MongoDB.');
 } finally {
   try {
     await browser?.close();
