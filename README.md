@@ -83,4 +83,4 @@ Code0 was used for read-only implementation and test review in VS Code. The appl
 
 ## Scope
 
-This is a single-desk prototype. It uses local access without login or roles, and the register shows the most recent 200 loans. Refresh the register to recalculate overdue status after UTC midnight. Keep the app local when using personal borrower information.
+This is a single-desk prototype. It uses local access without login or roles, and the register shows the most recent 200 loans. An open register refreshes overdue status after UTC midnight while the page is visible. The Refresh button also updates the register manually. Keep the app local when using personal borrower information.

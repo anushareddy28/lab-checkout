@@ -24,8 +24,11 @@ export function App() {
   const [notice, setNotice] = useState('');
   const registerHeading = useRef(null);
   const dialogTrigger = useRef(null);
+  const requestPending = useRef(false);
 
   async function load() {
+    if (requestPending.current) return;
+    requestPending.current = true;
     setLoading(true);
     setFailure(null);
     try {
@@ -33,11 +36,26 @@ export function App() {
     } catch (error) {
       setFailure(error.message);
     } finally {
+      requestPending.current = false;
       setLoading(false);
     }
   }
 
   useEffect(() => { void load(); }, []);
+
+  // Refresh overdue and due-today counts if the register remains open overnight.
+  useEffect(() => {
+    if (!data || dialog || loading || failure) return;
+    function refreshIfDayChanged() {
+      if (!document.hidden && new Date().toISOString().slice(0, 10) > data.day) void load();
+    }
+    const timer = setInterval(refreshIfDayChanged, 60000);
+    document.addEventListener('visibilitychange', refreshIfDayChanged);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshIfDayChanged);
+    };
+  }, [data, dialog, loading, failure]);
 
   function openDialog(loan, trigger) {
     dialogTrigger.current = trigger;
