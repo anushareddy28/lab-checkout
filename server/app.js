@@ -5,8 +5,18 @@ import { InputError, loanStatus, readDueChange, readLoan, today } from './loans.
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 
-function present({ _id, open, ...loan }, day) {
-  return { ...loan, id: String(_id), status: loanStatus(loan, day) };
+function present(loan, day) {
+  return {
+    id: String(loan._id),
+    asset: loan.asset,
+    tag: loan.tag,
+    borrower: loan.borrower,
+    due: loan.due,
+    note: loan.note ?? '',
+    createdAt: loan.createdAt,
+    returnedAt: loan.returnedAt ?? null,
+    status: loanStatus(loan, day),
+  };
 }
 
 function route(handler) {

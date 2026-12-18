@@ -144,3 +144,11 @@ test('database connectivity errors are reported without exposing connection deta
     databaseReady = true;
   }
 });
+
+
+test('register responses expose the documented checkout fields only', async () => {
+  const row = await repository.create({ ...valid, tag: 'PRIVATE-01', internal: 'test-only metadata' }, day);
+  const listed = (await (await fetch(base)).json()).loans.find(loan => loan.id === row._id);
+  assert.deepEqual(Object.keys(listed).sort(), ['asset', 'borrower', 'createdAt', 'due', 'id', 'note', 'returnedAt', 'status', 'tag']);
+  assert.equal(listed.returnedAt, null);
+});
