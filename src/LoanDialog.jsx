@@ -8,11 +8,13 @@ const inputs = [
   { name: 'due', label: 'Due date', type: 'date' },
 ];
 
-export function LoanDialog({ day, onClose, onSave, loan }) {
+export function LoanDialog({ day, onClose, onSave, loan, kind }) {
   const ref = useRef(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(null);
   const noteIssue = error?.fields?.note;
+  const isDueChange = kind === 'due';
+  const title = isDueChange ? 'Change due date' : loan ? 'Record return' : 'New checkout';
 
   useEffect(() => { ref.current.showModal(); }, []);
 
@@ -43,11 +45,19 @@ export function LoanDialog({ day, onClose, onSave, loan }) {
       if (!pending) onClose();
     }}>
       <div className="dialog-header">
-        <h2 id="dialog-title">{loan ? 'Record return' : 'New checkout'}</h2>
+        <h2 id="dialog-title">{title}</h2>
         <button type="button" className="icon-button" aria-label="Close" onClick={onClose} disabled={pending}><X size={20} /></button>
       </div>
       <form onSubmit={submit} aria-busy={pending}>
-        {loan ? <p>Mark <strong>{loan.asset}</strong> ({loan.tag}) as returned by {loan.borrower}?</p> :
+        {isDueChange ? <div className="form-grid">
+          <p className="full">Update the due date for <strong>{loan.asset}</strong> ({loan.tag}).</p>
+          <label className="full">Due date
+            <input name="due" type="date" min={day} defaultValue={loan.due < day ? day : loan.due}
+              required disabled={pending} aria-invalid={Boolean(error?.fields?.due)}
+              aria-describedby={error?.fields?.due ? 'due-error' : undefined} />
+            {error?.fields?.due && <span id="due-error" className="field-error">{error.fields.due}</span>}
+          </label>
+        </div> : loan ? <p>Mark <strong>{loan.asset}</strong> ({loan.tag}) as returned by {loan.borrower}?</p> :
           <div className="form-grid">
             {inputs.map(({ name, label, ...props }) => {
               const issue = error?.fields?.[name];
@@ -66,7 +76,7 @@ export function LoanDialog({ day, onClose, onSave, loan }) {
         {error && <p className="field-error" role="alert">{error.message}</p>}
         <div className="dialog-actions">
           <button type="button" className="button secondary" onClick={onClose} disabled={pending}>Cancel</button>
-          <button className="button primary" disabled={pending}>{pending ? 'Saving…' : loan ? 'Confirm return' : 'Create checkout'}</button>
+          <button className="button primary" disabled={pending}>{pending ? 'Saving…' : isDueChange ? 'Save due date' : loan ? 'Confirm return' : 'Create checkout'}</button>
         </div>
       </form>
     </dialog>

@@ -70,6 +70,7 @@ details p { max-width: 260px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .status.returned { background: #eef1f2; color: #42575b; }
 .due-late { color: #8d411b; font-weight: 650; }
 .action { text-align: right; }
+.row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .return-button { padding: 6px 8px; border: 1px solid var(--border); background: white; border-radius: 5px; color: var(--green); }
 .return-date { white-space: nowrap; }
 .table-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--border); margin: 0; padding: 13px 18px; color: var(--quiet); font-size: 12px; }

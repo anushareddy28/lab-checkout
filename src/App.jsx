@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Box, CalendarClock, Check, CircleAlert, Download, List, Plus, RefreshCw, Search } from 'lucide-react';
-import { createLoan, getLoans, returnLoan } from './api.js';
+import { changeDueDate, createLoan, getLoans, returnLoan } from './api.js';
 import { LoanDialog } from './LoanDialog.jsx';
 import { downloadCheckouts } from './export.js';
 
@@ -57,9 +57,9 @@ export function App() {
     };
   }, [data, dialog, loading, failure]);
 
-  function openDialog(loan, trigger) {
+  function openDialog(loan, trigger, kind = loan === 'create' ? 'create' : 'return') {
     dialogTrigger.current = trigger;
-    setDialog(loan);
+    setDialog({ kind, loan: kind === 'create' ? null : loan });
   }
 
   function closeDialog() {
@@ -72,8 +72,11 @@ export function App() {
   }
 
   async function save(values) {
-    const created = dialog === 'create';
-    const saved = created ? await createLoan(values) : await returnLoan(dialog.id);
+    const created = dialog.kind === 'create';
+    const updatedDue = dialog.kind === 'due';
+    const saved = created ? await createLoan(values)
+      : updatedDue ? await changeDueDate(dialog.loan.id, values.due, dialog.loan.due)
+        : await returnLoan(dialog.loan.id);
     setData(current => ({
       ...current,
       loans: created
@@ -84,7 +87,7 @@ export function App() {
       setQuery('');
       setFilter('all');
     }
-    setNotice(created ? `${saved.asset} checked out.` : `${saved.asset} marked returned.`);
+    setNotice(created ? `${saved.asset} checked out.` : updatedDue ? `${saved.asset} due date updated.` : `${saved.asset} marked returned.`);
     await load();
   }
 
@@ -169,7 +172,7 @@ export function App() {
         </section>
         <p className="notice" role="status">{notice}</p>
       </main>
-      {dialog && <LoanDialog day={data.day} loan={dialog === 'create' ? null : dialog} onClose={closeDialog} onSave={save} />}
+      {dialog && <LoanDialog day={data.day} loan={dialog.loan} kind={dialog.kind} onClose={closeDialog} onSave={save} />}
     </>
   );
 }
@@ -187,6 +190,8 @@ function LoanRow({ loan, onReturn }) {
     <td role="cell" className={`due ${loan.status === 'overdue' ? 'due-late' : ''}`}><span className="mobile-label" aria-hidden="true">Due date</span>{formatDate(loan.due)}</td>
     <td role="cell" className="loan-status"><span className={`status ${loan.status}`}><Icon size={14} />{label}</span></td>
     <td role="cell" className="action">{loan.status === 'returned' ? <span className="quiet return-date">{formatDate(loan.returnedAt)}</span>
-      : <button className="return-button" onClick={event => onReturn(loan, event.currentTarget)}><ArrowDownLeft size={16} /> Return</button>}</td>
+      : <div className="row-actions"><button className="return-button" onClick={event => onReturn(loan, event.currentTarget, 'due')}>
+          Change due date
+        </button><button className="return-button" onClick={event => onReturn(loan, event.currentTarget)}><ArrowDownLeft size={16} /> Return</button></div>}</td>
   </tr>;
 }

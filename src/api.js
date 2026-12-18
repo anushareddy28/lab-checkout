@@ -22,3 +22,9 @@ export const createLoan = loan => request('', {
   body: JSON.stringify(loan),
 });
 export const returnLoan = id => request(`/${encodeURIComponent(id)}/return`, { method: 'PATCH' });
+
+export const changeDueDate = (id, due, previousDue) => request(`/${encodeURIComponent(id)}/due`, {
+  method: 'PATCH',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ due, previousDue }),
+});

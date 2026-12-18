@@ -16,6 +16,7 @@ See [the Android and iOS companion](mobile/MOBILE.md) for source and build instr
 - Searches by name, tag or borrower and filters active, due today, overdue and returned loans. Sorts by newest, due date or equipment name. Refresh retrieves changes from MongoDB without clearing the current search.
 - Exports the current filtered register as a CSV file for local reporting.
 - Allows one active loan per normalized asset tag. Once returned, an item can be issued again.
+- Changes the due date of an active checkout, with stale-edit protection.
 - Keeps return history. Repeating a return request preserves the original return time.
 
 ## Stack and layout
@@ -52,6 +53,7 @@ For development, run `npm run dev:api` and `npm run dev` in separate terminals, 
 |---|---|
 | `GET /api/loans` | Server UTC date, all active loans and the latest 200 returned loans |
 | `POST /api/loans` | Creates a loan, or returns 400 for invalid fields and 409 for an asset already on loan |
+| `PATCH /api/loans/:id/due` | Updates an active due date using `due` and `previousDue`. Conflicting edits or returned loans give 409 |
 | `PATCH /api/loans/:id/return` | Records a return or returns the existing returned loan on retry. Unknown IDs give 404 |
 
 The create endpoint expects `asset`, `tag`, `borrower`, `due` (YYYY-MM-DD), and optional `note`. Dates are due through the end of their UTC calendar day.
