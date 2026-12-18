@@ -33,6 +33,8 @@ export function readLoan(body, now) {
     if (typeof raw !== 'string') fields[key] = `${label} must be text.`;
     else if (required && !value) fields[key] = `${label} is required.`;
     else if (value.length > max) fields[key] = `${label} must be up to ${max} characters.`;
+    else if (key !== 'note' && /[\u0000-\u001f\u007f]/.test(value)) fields[key] = `${label} must be on one line.`;
+    else if (key === 'note' && /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) fields[key] = 'Notes contain unsupported control characters.';
     values[key] = value;
   }
 

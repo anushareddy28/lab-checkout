@@ -53,3 +53,12 @@ test('rejects non-object payloads and reports the actual field constraint', () =
     return true;
   });
 });
+
+
+test('allows international names and multiline notes while rejecting embedded control characters', () => {
+  const valid = readLoan({ ...loan, borrower: 'B. Anusha', asset: 'మైక్రోస్కోప్', note: 'Cable\nAdapter' }, now);
+  assert.equal(valid.asset, 'మైక్రోస్కోప్');
+  assert.equal(valid.note, 'Cable\nAdapter');
+  assert.throws(() => readLoan({ ...loan, borrower: 'Demo\nBorrower', note: 'Cable\u0000Adapter' }, now),
+    error => Boolean(error.fields.borrower && error.fields.note));
+});
