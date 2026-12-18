@@ -5,7 +5,9 @@ import { createApp } from '../server/app.js';
 
 const day = new Date('2026-12-18T08:00:00Z');
 const records = [];
+let databaseReady = true;
 const repository = {
+  async ping() { if (!databaseReady) throw new Error('unavailable'); },
   async list() { return records; },
   async create(value, now) {
     if (records.some(row => row.tag === value.tag && !row.returnedAt)) {
@@ -108,4 +110,20 @@ test('allows due date changes only for active loans and rejects stale edits', as
   assert.equal((await patch('2026-12-21', valid.due)).status, 409);
   await fetch(`${base}/${created.id}/return`, { method: 'PATCH' });
   assert.equal((await patch('2026-12-21', '2026-12-20')).status, 409);
+});
+
+
+test('health endpoint distinguishes an available database from an unavailable one', async () => {
+  const endpoint = base.replace(/loans$/, 'health');
+  const ready = await fetch(endpoint);
+  assert.equal(ready.status, 200);
+  assert.deepEqual(await ready.json(), { status: 'ready' });
+  databaseReady = false;
+  try {
+    const unavailable = await fetch(endpoint);
+    assert.equal(unavailable.status, 503);
+    assert.equal((await unavailable.json()).status, 'unavailable');
+  } finally {
+    databaseReady = true;
+  }
 });

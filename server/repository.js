@@ -13,6 +13,7 @@ export async function connectLoans(uri, database) {
     await loans.createIndex({ open: 1, createdAt: -1, _id: -1 });
 
     return {
+      ping: () => client.db(database).command({ ping: 1 }),
       async list() {
         const order = { createdAt: -1, _id: -1 };
         const [active, history] = await Promise.all([

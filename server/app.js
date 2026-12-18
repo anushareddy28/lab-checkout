@@ -23,6 +23,15 @@ export function createApp(repository, clock = () => new Date()) {
 
   app.use('/api', express.json({ limit: '8kb' }));
 
+  app.get('/api/health', route(async (_req, res) => {
+    try {
+      await repository.ping();
+      res.json({ status: 'ready' });
+    } catch {
+      res.status(503).json({ status: 'unavailable', message: 'The database is unavailable.' });
+    }
+  }));
+
   app.get('/api/loans', route(async (_req, res) => {
     const day = today(clock());
     const loans = await repository.list();

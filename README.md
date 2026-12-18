@@ -51,6 +51,7 @@ For development, run `npm run dev:api` and `npm run dev` in separate terminals, 
 
 | Method and path | Result |
 |---|---|
+| `GET /api/health` | Returns 200 when MongoDB is reachable, or 503 when unavailable |
 | `GET /api/loans` | Server UTC date, all active loans and the latest 200 returned loans |
 | `POST /api/loans` | Creates a loan, or returns 400 for invalid fields and 409 for an asset already on loan |
 | `PATCH /api/loans/:id/due` | Updates an active due date using `due` and `previousDue`. Conflicting edits or returned loans give 409 |
