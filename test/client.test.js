@@ -15,3 +15,11 @@ test('preserves server-side field errors for checkout validation', async t => {
   }), { status: 409 }));
   await assert.rejects(createLoan({}), error => error.fields.tag === 'Already checked out.');
 });
+
+
+test('rejects incomplete or unexpected JSON instead of rendering a broken register', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ loans: [] })));
+  await assert.rejects(getLoans(), /incomplete data/);
+  fetch.mock.mockImplementation(async () => new Response(JSON.stringify([])));
+  await assert.rejects(getLoans(), /unexpected response/);
+});

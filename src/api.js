@@ -7,15 +7,21 @@ async function request(path, options) {
     throw new Error('Could not reach the checkout service. Check your connection and try again.');
   }
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data) {
-    const error = new Error(data?.message || 'Could not reach the checkout service. Try again.');
+  if (!response.ok || !data || typeof data !== 'object' || Array.isArray(data)) {
+    const error = new Error(typeof data?.message === 'string' ? data.message : 'The checkout service returned an unexpected response. Try again.');
     error.fields = data?.fields || {};
     throw error;
   }
   return data;
 }
 
-export const getLoans = () => request('');
+export async function getLoans() {
+  const data = await request('');
+  if (typeof data.day !== 'string' || !Array.isArray(data.loans)) {
+    throw new Error('The checkout register returned incomplete data. Refresh and try again.');
+  }
+  return data;
+}
 export const createLoan = loan => request('', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
