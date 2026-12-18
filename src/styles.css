@@ -72,7 +72,8 @@ details p { max-width: 260px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .action { text-align: right; }
 .return-button { padding: 6px 8px; border: 1px solid var(--border); background: white; border-radius: 5px; color: var(--green); }
 .return-date { white-space: nowrap; }
-.table-footer { border-top: 1px solid var(--border); margin: 0; padding: 13px 18px; color: var(--quiet); font-size: 12px; }
+.table-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--border); margin: 0; padding: 13px 18px; color: var(--quiet); font-size: 12px; }
+.export-button { font-size: 12px; padding: 6px 9px; }
 .empty { padding: 35px 18px; margin: 0; text-align: center; color: var(--quiet); border-top: 1px solid var(--border); }
 .empty p { margin: 7px 0 13px; }
 .notice { min-height: 1.5em; font-size: 14px; color: var(--green); }

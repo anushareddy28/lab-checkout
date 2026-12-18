@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Box, CalendarClock, Check, CircleAlert, List, Plus, RefreshCw, Search } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Box, CalendarClock, Check, CircleAlert, Download, List, Plus, RefreshCw, Search } from 'lucide-react';
 import { createLoan, getLoans, returnLoan } from './api.js';
 import { LoanDialog } from './LoanDialog.jsx';
+import { downloadCheckouts } from './export.js';
 
 const statuses = {
   out: { label: 'On loan', icon: ArrowUpRight },
@@ -136,7 +137,12 @@ export function App() {
                   <tbody role="rowgroup">{visible.map(loan => <LoanRow key={loan.id} loan={loan} onReturn={openDialog} />)}</tbody>
                 </table>
               </div>
-              <p className="table-footer">Showing {visible.length} of {loans.length} {loans.length === 1 ? 'checkout' : 'checkouts'}</p>
+              <div className="table-footer">
+                <span>Showing {visible.length} of {loans.length} {loans.length === 1 ? 'checkout' : 'checkouts'}</span>
+                <button className="button secondary export-button" onClick={() => downloadCheckouts(visible, data.day)}>
+                  <Download size={15} /> Export CSV
+                </button>
+              </div>
             </> : <div className="empty"><Box size={26} /><p>{loans.length ? 'No checkouts match these filters.' : 'No checkouts yet.'}</p>
               {loans.length ? <button className="button secondary" onClick={() => { setFilter('all'); setQuery(''); }}>Clear filters</button>
                 : <button className="button secondary" onClick={event => openDialog('create', event.currentTarget)}>Create a checkout</button>}
