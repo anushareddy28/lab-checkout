@@ -60,3 +60,35 @@ test('retains older active loans when more than two hundred items have been retu
     try { await client.db(dbName).dropDatabase(); } finally { await client.close(); }
   }
 });
+
+
+test('only one competing due-date update wins and returned loans stay closed', {
+  skip: !process.env.TEST_MONGODB_URI,
+}, async () => {
+  const { MongoClient } = await import('mongodb');
+  const { connectLoans } = await import('../server/repository.js');
+  const uri = process.env.TEST_MONGODB_URI;
+  const dbName = 'lab_checkout_due_' + randomUUID().replaceAll('-', '');
+  let repository;
+  try {
+    repository = await connectLoans(uri, dbName);
+    const now = new Date('2026-12-18T08:00:00Z');
+    const record = await repository.create({ asset: 'Camera', tag: 'CAM-01', borrower: 'Demo', due: '2026-12-19', note: '' }, now);
+    const id = String(record._id);
+    const [first, second] = await Promise.all([
+      repository.changeDue(id, '2026-12-20', record.due),
+      repository.changeDue(id, '2026-12-21', record.due),
+    ]);
+    assert.equal(first.due, second.due);
+    assert.ok(['2026-12-20', '2026-12-21'].includes(first.due));
+    await repository.markReturned(id, now);
+    const stale = await repository.changeDue(id, '2026-12-22', first.due);
+    assert.equal(stale.due, first.due);
+    assert.equal(stale.open, false);
+    assert.equal(stale.returnedAt.toISOString(), now.toISOString());
+  } finally {
+    await repository?.close();
+    const cleanup = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
+    try { await cleanup.db(dbName).dropDatabase(); } finally { await cleanup.close(); }
+  }
+});
