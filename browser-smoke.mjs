@@ -73,6 +73,7 @@ try {
 
   const duplicate = await createCheckout('cam-01');
   await duplicate.getByRole('alert').getByText('This asset is already checked out.').waitFor();
+  await duplicate.getByLabel('Asset tag').evaluate(element => { if (document.activeElement !== element) throw new Error('Invalid asset tag should receive focus.'); });
   await duplicate.getByRole('button', { name: 'Cancel', exact: true }).click();
 
   await row.getByRole('button', { name: 'Return', exact: true }).click();
