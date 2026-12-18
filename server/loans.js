@@ -10,12 +10,15 @@ export function today(now = new Date()) {
 }
 
 export function isDay(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + 'T00:00:00Z');
   return Number.isFinite(+parsed) && today(parsed) === value;
 }
 
 export function readLoan(body, now) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new InputError('Send a JSON object describing the checkout.');
+  }
   const fields = {};
   const values = {};
   for (const [key, label, max, required] of [
@@ -27,9 +30,9 @@ export function readLoan(body, now) {
   ]) {
     const raw = body?.[key] ?? '';
     const value = typeof raw === 'string' ? raw.trim() : '';
-    if (typeof raw !== 'string' || value.length > max || (required && !value)) {
-      fields[key] = required ? `${label} is required (up to ${max} characters).` : `${label} must be up to ${max} characters.`;
-    }
+    if (typeof raw !== 'string') fields[key] = `${label} must be text.`;
+    else if (required && !value) fields[key] = `${label} is required.`;
+    else if (value.length > max) fields[key] = `${label} must be up to ${max} characters.`;
     values[key] = value;
   }
 

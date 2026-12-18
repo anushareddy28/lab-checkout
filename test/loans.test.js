@@ -40,3 +40,16 @@ test('rejects non-ASCII tags before normalization can expand or disguise them', 
   }
   assert.equal(readLoan({ ...loan, tag: 'cam_12-z' }, now).tag, 'CAM_12-Z');
 });
+
+
+test('rejects non-object payloads and reports the actual field constraint', () => {
+  for (const payload of [null, [], 'checkout']) {
+    assert.throws(() => readLoan(payload, now), /Send a JSON object/);
+  }
+  assert.equal(isDay(['2026-12-18']), false);
+  assert.throws(() => readLoan({ ...loan, asset: 'a'.repeat(81), note: 5 }, now), error => {
+    assert.equal(error.fields.asset, 'Equipment name must be up to 80 characters.');
+    assert.equal(error.fields.note, 'Notes must be text.');
+    return true;
+  });
+});
