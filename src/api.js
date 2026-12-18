@@ -1,5 +1,11 @@
 async function request(path, options) {
-  const response = await fetch('/api/loans' + path, options);
+  let response;
+  try {
+    response = await fetch('/api/loans' + path, { ...options, signal: AbortSignal.timeout(10000) });
+  } catch (error) {
+    if (error.name === 'TimeoutError') throw new Error('The service timed out. Refresh the register before retrying.');
+    throw new Error('Could not reach the checkout service. Check your connection and try again.');
+  }
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
     const error = new Error(data?.message || 'Could not reach the checkout service. Try again.');
