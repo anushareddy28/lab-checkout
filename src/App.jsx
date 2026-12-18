@@ -127,7 +127,7 @@ export function App() {
         {data && !failure && <section className="stats" aria-label="Loan summary">
           <Summary icon={ArrowUpRight} title="Active loans" count={active} />
           <Summary icon={CalendarClock} title="Overdue" count={overdue} tone="late" />
-          <Summary icon={Check} title="Returned" count={returned} tone="done" />
+          <Summary icon={Check} title="Recent returns" count={returned} tone="done" />
         </section>}
         <section className="register" aria-label="Checkout register">
           <div className="register-title">
@@ -159,6 +159,7 @@ export function App() {
               </label>
             </div>
           </div>
+          {returned >= 200 && !loading && !failure && <p className="history-limit">All active loans and the latest 200 returned loans are available in this register.</p>}
           {loading ? <p className="empty" role="status">Loading checkouts…</p> : failure ?
             <div className="empty"><CircleAlert size={24} /><p role="alert">{failure}</p><button className="button secondary" onClick={load}>Try again</button></div> :
             visible.length ? <>
