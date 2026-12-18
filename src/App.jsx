@@ -77,7 +77,7 @@ export function App() {
     setData(current => ({
       ...current,
       loans: created
-        ? [saved, ...current.loans].slice(0, 200)
+        ? [saved, ...current.loans]
         : current.loans.map(loan => loan.id === saved.id ? saved : loan),
     }));
     if (created) {
@@ -85,6 +85,7 @@ export function App() {
       setFilter('all');
     }
     setNotice(created ? `${saved.asset} checked out.` : `${saved.asset} marked returned.`);
+    await load();
   }
 
   const loans = data?.loans ?? [];

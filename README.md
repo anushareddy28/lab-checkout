@@ -50,7 +50,7 @@ For development, run `npm run dev:api` and `npm run dev` in separate terminals, 
 
 | Method and path | Result |
 |---|---|
-| `GET /api/loans` | Server UTC date and latest 200 loans |
+| `GET /api/loans` | Server UTC date, all active loans and the latest 200 returned loans |
 | `POST /api/loans` | Creates a loan, or returns 400 for invalid fields and 409 for an asset already on loan |
 | `PATCH /api/loans/:id/return` | Records a return or returns the existing returned loan on retry. Unknown IDs give 404 |
 
@@ -83,4 +83,4 @@ Code0 was used for read-only implementation and test review in VS Code. The appl
 
 ## Scope
 
-This is a single-desk prototype. It uses local access without login or roles, and the register shows the most recent 200 loans. An open register refreshes overdue status after UTC midnight while the page is visible. The Refresh button also updates the register manually. Keep the app local when using personal borrower information.
+This is a single-desk prototype. It uses local access without login or roles, and the register shows every active loan and the most recent 200 returned loans. An open register refreshes overdue status after UTC midnight while the page is visible. The Refresh button also updates the register manually. Keep the app local when using personal borrower information.

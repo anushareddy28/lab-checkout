@@ -10,11 +10,18 @@ export async function connectLoans(uri, database) {
       unique: true,
       partialFilterExpression: { open: true },
     });
-    await loans.createIndex({ createdAt: -1, _id: -1 });
+    await loans.createIndex({ open: 1, createdAt: -1, _id: -1 });
 
     return {
       async list() {
-        return loans.find().sort({ createdAt: -1, _id: -1 }).limit(200).toArray();
+        const order = { createdAt: -1, _id: -1 };
+        const [active, history] = await Promise.all([
+          loans.find({ open: true }).sort(order).toArray(),
+          loans.find({ open: false }).sort(order).limit(200).toArray(),
+        ]);
+        // A concurrent return can appear in both reads. Prefer its returned state.
+        const records = new Map([...active, ...history].map(loan => [String(loan._id), loan]));
+        return [...records.values()].sort((a, b) => +b.createdAt - +a.createdAt || String(b._id).localeCompare(String(a._id)));
       },
       async create(value, now) {
         const record = { ...value, createdAt: now, returnedAt: null, open: true };
