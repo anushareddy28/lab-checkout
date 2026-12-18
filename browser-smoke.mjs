@@ -93,17 +93,18 @@ try {
   const next = await createCheckout('CAM-01');
   await next.waitFor({ state: 'hidden' });
   assert.equal(await mongo.db(database).collection('loans').countDocuments({ tag: 'CAM-01' }), 2);
-  const adapter = await createCheckout('AD-02', 'Adapter');
-  await adapter.waitFor({ state: 'hidden' });
+  const tripod = await createCheckout('TR-02', 'Tripod');
+  await tripod.waitFor({ state: 'hidden' });
+  assert.ok((await page.getByRole('row').nth(1).innerText()).includes('TR-02'));
   await page.getByLabel('Sort checkouts').selectOption('equipment');
-  assert.ok((await page.getByRole('row').nth(1).innerText()).includes('AD-02'));
+  assert.ok((await page.getByRole('row').nth(1).innerText()).includes('CAM-01'));
   await page.getByRole('button', { name: 'Active', exact: true }).click();
-  await page.getByLabel('Search equipment, asset tag or borrower').fill('AD-02');
+  await page.getByLabel('Search equipment, asset tag or borrower').fill('TR-02');
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV', exact: true }).click();
   const download = await downloading;
   const contents = await readFile(await download.path(), 'utf8');
-  assert.ok(contents.includes('AD-02'));
+  assert.ok(contents.includes('TR-02'));
   assert.ok(!contents.includes('CAM-01'));
   console.log('Browser workflow passed: checkout, duplicate rejection, return, reload, reissue, sorting and filtered CSV export against MongoDB.');
 } finally {
