@@ -10,7 +10,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
-button, input, textarea { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 3px solid #7daa91; outline-offset: 3px; }
@@ -46,6 +46,8 @@ h2 { margin: 0; font-size: 17px; }
 .filters { display: flex; flex-wrap: wrap; gap: 4px; }
 .filters button { border: 0; padding: 7px 10px; border-radius: 5px; background: transparent; color: var(--quiet); font-size: 13px; }
 .filters button[aria-pressed="true"] { background: #eaf2eb; color: #21533d; font-weight: 690; }
+.toolbar-controls { display: flex; gap: 7px; flex-wrap: wrap; }
+.sort-control select { padding: 7px; border: 1px solid var(--border); border-radius: 6px; background: white; color: var(--ink); font-size: 13px; }
 .search { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; color: var(--quiet); }
 .search input { min-width: 0; width: 150px; border: 0; font-size: 13px; }
 .search input:focus { outline: none; }
@@ -94,7 +96,8 @@ dialog::backdrop { background: #16271e65; }
   .summary { padding: 10px; }
   .summary .summary-icon { display: none; }
   .toolbar { align-items: flex-start; flex-direction: column-reverse; }
-  .search { width: 100%; }
+  .toolbar-controls { width: 100%; }
+  .search { flex: 1; min-width: 130px; }
   .search input { width: 100%; }
   table, tbody { display: block; }
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

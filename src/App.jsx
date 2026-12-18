@@ -18,6 +18,7 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState('recent');
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState('');
   const registerHeading = useRef(null);
@@ -80,6 +81,8 @@ export function App() {
     const matchesSearch = !term || [loan.asset, loan.tag, loan.borrower].some(value => value.toLowerCase().includes(term));
     return matchesFilter && matchesSearch;
   });
+  if (sort === 'due') visible.sort((a, b) => a.due.localeCompare(b.due));
+  if (sort === 'equipment') visible.sort((a, b) => a.asset.localeCompare(b.asset, undefined, { sensitivity: 'base' }));
 
   return (
     <>
@@ -112,8 +115,17 @@ export function App() {
               {tabs.map(([value, label]) => <button key={value} aria-pressed={filter === value}
                 onClick={() => setFilter(value)}>{label}</button>)}
             </nav>
-            <label className="search"><Search size={17} /><input aria-label="Search equipment, asset tag or borrower"
-              placeholder="Search checkouts" value={query} onChange={event => setQuery(event.target.value)} /></label>
+            <div className="toolbar-controls">
+              <label className="search"><Search size={17} /><input aria-label="Search equipment, asset tag or borrower"
+                placeholder="Search checkouts" value={query} onChange={event => setQuery(event.target.value)} /></label>
+              <label className="sort-control"><span className="sr-only">Sort checkouts</span>
+                <select value={sort} onChange={event => setSort(event.target.value)}>
+                  <option value="recent">Newest first</option>
+                  <option value="due">Due date</option>
+                  <option value="equipment">Equipment name</option>
+                </select>
+              </label>
+            </div>
           </div>
           {loading ? <p className="empty" role="status">Loading checkouts…</p> : failed ?
             <div className="empty"><CircleAlert size={24} /><p>Couldn’t load the checkout register.</p><button className="button secondary" onClick={load}>Try again</button></div> :
