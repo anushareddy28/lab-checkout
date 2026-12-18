@@ -1,7 +1,7 @@
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { InputError, loanStatus, readLoan, today } from './loans.js';
+import { InputError, loanStatus, readDueChange, readLoan, today } from './loans.js';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 
@@ -37,6 +37,18 @@ export function createApp(repository, clock = () => new Date()) {
     const payload = readLoan(req.body, now);
     const loan = await repository.create(payload, now);
     res.status(201).json(present(loan, today(now)));
+  }));
+
+  app.patch('/api/loans/:id/due', route(async (req, res) => {
+    if (!/^[0-9a-f]{24}$/i.test(req.params.id)) throw new InputError('Invalid checkout ID.');
+    if (!req.is('application/json')) return res.status(415).json({ message: 'Send due date data as application/json.' });
+    const now = clock();
+    const { due, previousDue } = readDueChange(req.body, now);
+    const loan = await repository.changeDue(req.params.id, due, previousDue);
+    if (!loan) return res.status(404).json({ message: 'Checkout not found.' });
+    if (loan.returnedAt) return res.status(409).json({ message: 'This checkout has already been returned.' });
+    if (loan.due !== due) return res.status(409).json({ message: 'The due date has changed. Refresh the register and try again.' });
+    res.json(present(loan, today(now)));
   }));
 
   app.patch('/api/loans/:id/return', route(async (req, res) => {

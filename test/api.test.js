@@ -15,6 +15,11 @@ const repository = {
     records.unshift(row);
     return row;
   },
+  async changeDue(id, due, previousDue) {
+    const row = records.find(record => record._id === id);
+    if (row && !row.returnedAt && row.due === previousDue) row.due = due;
+    return row;
+  },
   async markReturned(id, now) {
     const row = records.find(record => record._id === id);
     if (row) row.returnedAt ??= now;
@@ -89,4 +94,18 @@ test('rejects unsupported media types and prevents caching of API errors', async
   const oversized = await submit({ ...valid, note: 'x'.repeat(9000) });
   assert.equal(oversized.status, 413);
   assert.equal(oversized.headers.get('cache-control'), 'no-store');
+});
+
+
+test('allows due date changes only for active loans and rejects stale edits', async () => {
+  const created = await (await submit({ ...valid, tag: 'DUE-01' })).json();
+  const patch = (due, previousDue) => fetch(`${base}/${created.id}/due`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ due, previousDue }),
+  });
+  assert.equal((await patch('2026-12-17', valid.due)).status, 400);
+  assert.equal((await patch('2026-12-20', valid.due)).status, 200);
+  assert.equal((await patch('2026-12-20', valid.due)).status, 200);
+  assert.equal((await patch('2026-12-21', valid.due)).status, 409);
+  await fetch(`${base}/${created.id}/return`, { method: 'PATCH' });
+  assert.equal((await patch('2026-12-21', '2026-12-20')).status, 409);
 });

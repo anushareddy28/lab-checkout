@@ -51,3 +51,12 @@ export function loanStatus(loan, day) {
   if (loan.returnedAt) return 'returned';
   return loan.due < day ? 'overdue' : 'out';
 }
+
+
+export function readDueChange(body, now) {
+  const fields = {};
+  if (!isDay(body?.due) || body.due < today(now)) fields.due = 'Choose today or a future date.';
+  if (!isDay(body?.previousDue)) fields.previousDue = 'Refresh the checkout before changing its due date.';
+  if (Object.keys(fields).length) throw new InputError('Check the due date.', fields);
+  return { due: body.due, previousDue: body.previousDue };
+}
