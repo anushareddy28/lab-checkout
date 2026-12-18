@@ -31,6 +31,20 @@ React and Vite handle the register and dialogs. The browser sends JSON to Expres
 | `server/repository.js` | MongoDB connection, indexes, writes and return transition |
 | `test/` | Rule tests, HTTP workflow tests and MongoDB integration test |
 
+### Data model
+
+Each document in the MongoDB `loans` collection represents one checkout of a physical asset. A returned asset may have multiple historical documents, while the partial unique index permits only one open loan per asset tag.
+
+| Field | Meaning |
+|---|---|
+| `_id` | MongoDB ObjectId for this checkout |
+| `asset`, `tag`, `borrower`, `note` | Validated checkout information |
+| `due` | UTC calendar date as `YYYY-MM-DD` |
+| `createdAt`, `returnedAt` | Stored BSON dates, with `returnedAt` null until return |
+| `open` | Internal Boolean used for atomic updates and the partial unique index |
+
+The API serializes the identifier as `id` and derives `status` (`out`, `overdue`, `returned`) from the due date and return timestamp.
+
 ## Run locally
 
 You need Node.js 22.12+ or 24, npm, and either Docker or a MongoDB instance you can connect to.
@@ -70,6 +84,21 @@ If the register cannot load, check `docker compose ps` and `curl http://127.0.0.
 
 The create endpoint expects `asset`, `tag`, `borrower`, `due` (YYYY-MM-DD), and optional `note`. Dates are due through the end of their UTC calendar day.
 
+### Example API walkthrough
+
+With the API running, use today's server date as the due date, then copy the new checkout `id` from the JSON response for the following requests.
+
+```sh
+curl http://127.0.0.1:3001/api/health
+curl http://127.0.0.1:3001/api/loans
+curl -X POST http://127.0.0.1:3001/api/loans \
+  -H 'Content-Type: application/json' \
+  -d '{"asset":"Projector","tag":"AV-04","borrower":"Demo Borrower","due":"YYYY-MM-DD"}'
+curl -X PATCH http://127.0.0.1:3001/api/loans/REPLACE_ID/return
+```
+
+Reissuing the same tag while the first loan is open returns 409. After recording its return, a new checkout with the same tag gets a new identifier.
+
 ## Testing
 
 ```sh
@@ -80,7 +109,7 @@ npx playwright install chromium
 TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm run test:browser
 ```
 
-The HTTP tests use an in-memory repository to exercise Express responses. The optional MongoDB test creates a uniquely named database, checks concurrent creation, reconnects to verify persistence, then removes that test database. The browser smoke test drives the built React app against Express and a temporary MongoDB database, then verifies checkout, duplicate rejection, return, and reissue. GitHub Actions runs both test suites with a MongoDB service.
+The HTTP tests use an in-memory repository to exercise Express responses. The MongoDB tests create uniquely named databases, exercise concurrent creation and due-date updates, verify return history and persistence, then remove those test databases. The browser smoke test drives the built React app against Express and a temporary MongoDB database, then verifies connection recovery, checkout, duplicate rejection, due-date changes, return, reissue, sorting and filtered CSV export. GitHub Actions runs both test suites with a MongoDB service.
 
 To try the workflow in the browser, create a loan, try its tag again, return it, refresh to check the returned state, and create a new loan for the same tag. The screenshot uses fictional data rendered by the built React app.
 
