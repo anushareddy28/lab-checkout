@@ -109,7 +109,7 @@ try {
   await page.getByLabel('Sort checkouts').selectOption('equipment');
   assert.ok((await page.getByRole('row').nth(1).innerText()).includes('CAM-01'));
   await page.getByRole('button', { name: 'Active', exact: true }).click();
-  await page.getByLabel('Search equipment, asset tag or borrower').fill('TR-02');
+  await page.getByLabel('Search equipment, asset tag, borrower or notes').fill('TR-02');
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV', exact: true }).click();
   const download = await downloading;

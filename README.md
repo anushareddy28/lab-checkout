@@ -13,7 +13,7 @@ See [the Android and iOS companion](mobile/MOBILE.md) for source and build instr
 ## What it does
 
 - Records an equipment name, asset tag, borrower, due date and optional notes.
-- Searches by name, tag or borrower and filters active, due today, overdue and returned loans. Sorts by newest, due date or equipment name. Refresh retrieves changes from MongoDB without clearing the current search.
+- Searches by name, tag, borrower or notes and filters active, due today, overdue and returned loans. Sorts by newest, due date or equipment name. Refresh retrieves changes from MongoDB without clearing the current search.
 - Exports the current filtered register as a CSV file for local reporting.
 - Allows one active loan per normalized asset tag. Once returned, an item can be issued again.
 - Changes the due date of an active checkout, with stale-edit protection.

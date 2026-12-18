@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Box, CalendarClock, Check, CircleAlert, Download, List, Plus, RefreshCw, Search } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Box, CalendarClock, Check, CircleAlert, Download, List, Plus, RefreshCw, Search, X } from 'lucide-react';
 import { changeDueDate, createLoan, getLoans, returnLoan } from './api.js';
 import { LoanDialog } from './LoanDialog.jsx';
 import { downloadCheckouts } from './export.js';
@@ -23,6 +23,7 @@ export function App() {
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState('');
   const registerHeading = useRef(null);
+  const searchInput = useRef(null);
   const dialogTrigger = useRef(null);
   const requestPending = useRef(false);
 
@@ -101,7 +102,7 @@ export function App() {
       || (filter === 'active' && loan.status !== 'returned')
       || (filter === 'due-today' && loan.status === 'out' && loan.due === data.day)
       || loan.status === filter;
-    const matchesSearch = !term || [loan.asset, loan.tag, loan.borrower].some(value => value.toLowerCase().includes(term));
+    const matchesSearch = !term || [loan.asset, loan.tag, loan.borrower, loan.note ?? ''].some(value => value.toLowerCase().includes(term));
     return matchesFilter && matchesSearch;
   });
   if (sort === 'due') visible.sort((a, b) => a.due.localeCompare(b.due));
@@ -139,8 +140,14 @@ export function App() {
                 onClick={() => setFilter(value)}>{label}</button>)}
             </nav>
             <div className="toolbar-controls">
-              <label className="search"><Search size={17} /><input aria-label="Search equipment, asset tag or borrower"
-                placeholder="Search checkouts" value={query} onChange={event => setQuery(event.target.value)} /></label>
+              <div className="search"><Search size={17} aria-hidden="true" />
+                <input ref={searchInput} type="search" aria-label="Search equipment, asset tag, borrower or notes"
+                  placeholder="Search checkouts" value={query} onChange={event => setQuery(event.target.value)} />
+                {query && <button className="clear-search" aria-label="Clear search" onClick={() => {
+                  setQuery('');
+                  searchInput.current?.focus();
+                }}><X size={15} /></button>}
+              </div>
               <label className="sort-control"><span className="sr-only">Sort checkouts</span>
                 <select value={sort} onChange={event => setSort(event.target.value)}>
                   <option value="recent">Newest first</option>

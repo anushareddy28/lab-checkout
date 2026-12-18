@@ -51,6 +51,8 @@ h2 { margin: 0; font-size: 17px; }
 .search { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; color: var(--quiet); }
 .search input { min-width: 0; width: 150px; border: 0; font-size: 13px; }
 .search input:focus { outline: none; }
+.search input::-webkit-search-cancel-button { display: none; }
+.clear-search { display: grid; place-items: center; color: var(--quiet); border: 0; background: transparent; padding: 2px; }
 .search:focus-within { outline: 2px solid #7daa91; }
 .table-scroll { overflow: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
