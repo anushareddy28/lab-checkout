@@ -115,9 +115,9 @@ export function App() {
             <div className="empty"><CircleAlert size={24} /><p>Couldn’t load the checkout register.</p><button className="button secondary" onClick={load}>Try again</button></div> :
             visible.length ? <>
               <div className="table-scroll">
-                <table>
-                  <thead><tr><th>Equipment</th><th>Borrower</th><th>Due date</th><th>Status</th><th><span className="sr-only">Action</span></th></tr></thead>
-                  <tbody>{visible.map(loan => <LoanRow key={loan.id} loan={loan} onReturn={openDialog} />)}</tbody>
+                <table role="table" aria-label="Equipment checkouts">
+                  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Equipment</th><th role="columnheader" scope="col">Borrower</th><th role="columnheader" scope="col">Due date</th><th role="columnheader" scope="col">Status</th><th role="columnheader" scope="col"><span className="sr-only">Action</span></th></tr></thead>
+                  <tbody role="rowgroup">{visible.map(loan => <LoanRow key={loan.id} loan={loan} onReturn={openDialog} />)}</tbody>
                 </table>
               </div>
               <p className="table-footer">Showing {visible.length} of {loans.length} {loans.length === 1 ? 'checkout' : 'checkouts'}</p>
@@ -139,13 +139,13 @@ function Summary({ icon: Icon, title, count, tone = '' }) {
 
 function LoanRow({ loan, onReturn }) {
   const { label, icon: Icon } = statuses[loan.status];
-  return <tr>
-    <td><strong>{loan.asset}</strong><span className="asset-tag">{loan.tag}</span>
+  return <tr role="row">
+    <td role="cell" className="equipment"><strong>{loan.asset}</strong><span className="asset-tag">{loan.tag}</span>
       {loan.note && <details><summary>Notes</summary><p>{loan.note}</p></details>}</td>
-    <td>{loan.borrower}</td>
-    <td className={loan.status === 'overdue' ? 'due-late' : undefined}>{formatDate(loan.due)}</td>
-    <td><span className={`status ${loan.status}`}><Icon size={14} />{label}</span></td>
-    <td className="action">{loan.status === 'returned' ? <span className="quiet return-date">{formatDate(loan.returnedAt)}</span>
+    <td role="cell" className="borrower"><span className="mobile-label" aria-hidden="true">Borrower</span>{loan.borrower}</td>
+    <td role="cell" className={`due ${loan.status === 'overdue' ? 'due-late' : ''}`}><span className="mobile-label" aria-hidden="true">Due date</span>{formatDate(loan.due)}</td>
+    <td role="cell" className="loan-status"><span className={`status ${loan.status}`}><Icon size={14} />{label}</span></td>
+    <td role="cell" className="action">{loan.status === 'returned' ? <span className="quiet return-date">{formatDate(loan.returnedAt)}</span>
       : <button className="return-button" onClick={event => onReturn(loan, event.currentTarget)}><ArrowDownLeft size={16} /> Return</button>}</td>
   </tr>;
 }

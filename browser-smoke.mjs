@@ -67,6 +67,7 @@ try {
   await first.waitFor({ state: 'hidden' });
   const row = page.getByRole('row').filter({ hasText: 'CAM-01' });
   await row.getByText('On loan', { exact: true }).waitFor();
+  assert.ok(await page.locator('.table-scroll').evaluate(element => element.scrollWidth <= element.clientWidth));
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await row.getByText('On loan', { exact: true }).waitFor();
 
