@@ -15,7 +15,7 @@ const formatDate = value => dateFormat.format(new Date(value));
 
 export function App() {
   const [data, setData] = useState(null);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
@@ -27,11 +27,11 @@ export function App() {
 
   async function load() {
     setLoading(true);
-    setFailed(false);
+    setFailure(null);
     try {
       setData(await getLoans());
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailure(error.message);
     } finally {
       setLoading(false);
     }
@@ -90,16 +90,16 @@ export function App() {
       <header className="masthead">
         <div className="shell top">
           <div className="brand"><span className="brand-icon"><Box size={21} strokeWidth={1.8} /></span>Lab Checkout</div>
-          {data && <span className="date">{formatDate(data.day)} <span>UTC</span></span>}
+          {data && !failure && <span className="date">{formatDate(data.day)} <span>UTC</span></span>}
         </div>
       </header>
       <main className="shell">
         <div className="intro">
           <div><h1>Equipment loans</h1><p>Record checkouts and see what’s due back.</p></div>
-          <button className="button primary" disabled={!data || failed || loading}
+          <button className="button primary" disabled={!data || failure || loading}
             onClick={event => openDialog('create', event.currentTarget)}><Plus size={18} /> New checkout</button>
         </div>
-        {data && !failed && <section className="stats" aria-label="Loan summary">
+        {data && !failure && <section className="stats" aria-label="Loan summary">
           <Summary icon={ArrowUpRight} title="Active loans" count={active} />
           <Summary icon={CalendarClock} title="Overdue" count={overdue} tone="late" />
           <Summary icon={Check} title="Returned" count={returned} tone="done" />
@@ -128,8 +128,8 @@ export function App() {
               </label>
             </div>
           </div>
-          {loading ? <p className="empty" role="status">Loading checkouts…</p> : failed ?
-            <div className="empty"><CircleAlert size={24} /><p>Couldn’t load the checkout register.</p><button className="button secondary" onClick={load}>Try again</button></div> :
+          {loading ? <p className="empty" role="status">Loading checkouts…</p> : failure ?
+            <div className="empty"><CircleAlert size={24} /><p role="alert">{failure}</p><button className="button secondary" onClick={load}>Try again</button></div> :
             visible.length ? <>
               <div className="table-scroll">
                 <table role="table" aria-label="Equipment checkouts">
