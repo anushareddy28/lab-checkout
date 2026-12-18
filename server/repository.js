@@ -38,12 +38,12 @@ export async function connectLoans(uri, database) {
         );
         return result ?? loans.findOne({ _id });
       },
-      async markReturned(id, now) {
+      async markReturned(id, now, details = {}) {
         const _id = new ObjectId(id);
         // The open-state predicate makes concurrent returns settle on the same timestamp.
         const result = await loans.findOneAndUpdate(
           { _id, open: true },
-          { $set: { returnedAt: now, open: false } },
+          { $set: { ...details, returnedAt: now, open: false } },
           { returnDocument: 'after' },
         );
         return result ?? loans.findOne({ _id });

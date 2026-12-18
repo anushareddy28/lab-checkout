@@ -1,6 +1,8 @@
+import { returnConditions } from '../server/loans.js';
+
 const columns = [
   ['Equipment', 'asset'], ['Asset tag', 'tag'], ['Borrower', 'borrower'],
-  ['Checked out (UTC)', 'createdAt'], ['Due date', 'due'], ['Status', 'status'], ['Returned on (UTC)', 'returnedAt'], ['Notes', 'note'],
+  ['Checked out (UTC)', 'createdAt'], ['Due date', 'due'], ['Status', 'status'], ['Returned on (UTC)', 'returnedAt'], ['Checkout notes', 'note'], ['Return condition', 'returnCondition'], ['Return notes', 'returnNote'],
 ];
 
 function csvCell(value) {
@@ -14,7 +16,7 @@ const statusLabels = { out: 'On loan', overdue: 'Overdue', returned: 'Returned' 
 
 export function checkoutCsv(loans) {
   const header = columns.map(([label]) => csvCell(label)).join(',');
-  const rows = loans.map(loan => columns.map(([, key]) => csvCell(key === 'status' ? statusLabels[loan.status] ?? loan.status : loan[key])).join(','));
+  const rows = loans.map(loan => columns.map(([, key]) => csvCell(key === 'status' ? statusLabels[loan.status] ?? loan.status : key === 'returnCondition' ? returnConditions[loan.returnCondition] ?? '' : loan[key])).join(','));
   return [header, ...rows].join('\r\n') + '\r\n';
 }
 

@@ -3,6 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, Box, CalendarClock, Check, CircleAlert, Do
 import { changeDueDate, createLoan, getLoans, returnLoan } from './api.js';
 import { LoanDialog } from './LoanDialog.jsx';
 import { downloadCheckouts } from './export.js';
+import { returnConditions } from '../server/loans.js';
 
 const statuses = {
   out: { label: 'On loan', icon: ArrowUpRight },
@@ -79,7 +80,7 @@ export function App() {
     const updatedDue = dialog.kind === 'due';
     const saved = created ? await createLoan(values)
       : updatedDue ? await changeDueDate(dialog.loan.id, values.due, dialog.loan.due)
-        : await returnLoan(dialog.loan.id);
+        : await returnLoan(dialog.loan.id, values);
     setData(current => ({
       ...current,
       loans: created
@@ -104,7 +105,7 @@ export function App() {
       || (filter === 'active' && loan.status !== 'returned')
       || (filter === 'due-today' && loan.status === 'out' && loan.due === data.day)
       || loan.status === filter;
-    const matchesSearch = !term || [loan.asset, loan.tag, loan.borrower, loan.note ?? ''].some(value => value.toLowerCase().includes(term));
+    const matchesSearch = !term || [loan.asset, loan.tag, loan.borrower, loan.note ?? '', loan.returnNote ?? ''].some(value => value.toLowerCase().includes(term));
     return matchesFilter && matchesSearch;
   });
   if (sort === 'due') visible.sort((a, b) => a.due.localeCompare(b.due));
@@ -199,7 +200,9 @@ function LoanRow({ loan, onReturn }) {
       <details className="loan-details"><summary>Loan details</summary>
         <dl><dt>Checked out</dt><dd>{formatTimestamp(loan.createdAt)}</dd>
           {loan.returnedAt && <><dt>Returned on</dt><dd>{formatTimestamp(loan.returnedAt)}</dd></>}
-          {loan.note && <><dt>Notes</dt><dd>{loan.note}</dd></>}
+          {loan.note && <><dt>Checkout notes</dt><dd>{loan.note}</dd></>}
+          {loan.returnCondition && <><dt>Return condition</dt><dd>{returnConditions[loan.returnCondition]}</dd></>}
+          {loan.returnNote && <><dt>Return notes</dt><dd>{loan.returnNote}</dd></>}
         </dl>
       </details></td>
     <td role="cell" className="borrower"><span className="mobile-label" aria-hidden="true">Borrower</span>{loan.borrower}</td>

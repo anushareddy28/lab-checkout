@@ -17,7 +17,7 @@ See [the Android and iOS companion](mobile/MOBILE.md) for source and build instr
 - Exports the current filtered register as a CSV file for local reporting.
 - Allows one active loan per normalized asset tag. Once returned, an item can be issued again.
 - Changes the due date of an active checkout, with stale-edit protection.
-- Keeps return history. Repeating a return request preserves the original return time.
+- Records the condition of returned equipment (including damage or missing accessories) and optional return notes. Repeated return requests preserve the original record.
 
 ## Stack and layout
 
@@ -40,6 +40,7 @@ Each document in the MongoDB `loans` collection represents one checkout of a phy
 | `_id` | MongoDB ObjectId for this checkout |
 | `asset`, `tag`, `borrower`, `note` | Validated checkout information |
 | `due` | UTC calendar date as `YYYY-MM-DD` |
+| `returnCondition`, `returnNote` | Optional condition and notes recorded at return |
 | `createdAt`, `returnedAt` | Stored BSON dates, with `returnedAt` null until return |
 | `open` | Internal Boolean used for atomic updates and the partial unique index |
 
@@ -80,7 +81,7 @@ If the register cannot load, check `docker compose ps` and `curl http://127.0.0.
 | `GET /api/loans` | Server UTC date, all active loans and the latest 200 returned loans |
 | `POST /api/loans` | Creates a loan, or returns 400 for invalid fields and 409 for an asset already on loan |
 | `PATCH /api/loans/:id/due` | Updates an active due date using `due` and `previousDue`. Conflicting edits or returned loans give 409 |
-| `PATCH /api/loans/:id/return` | Records a return or returns the existing returned loan on retry. Unknown IDs give 404 |
+| `PATCH /api/loans/:id/return` | Records a return with optional `returnCondition` and `returnNote`, or returns the existing returned loan on retry. Unknown IDs give 404 |
 
 The create endpoint expects `asset`, `tag`, `borrower`, `due` (YYYY-MM-DD), and optional `note`. Dates are due through the end of their UTC calendar day.
 

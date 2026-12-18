@@ -1,7 +1,7 @@
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { InputError, loanStatus, readDueChange, readLoan, today } from './loans.js';
+import { InputError, loanStatus, readDueChange, readLoan, readReturn, today } from './loans.js';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 
@@ -15,6 +15,8 @@ function present(loan, day) {
     note: loan.note ?? '',
     createdAt: loan.createdAt,
     returnedAt: loan.returnedAt ?? null,
+    returnCondition: loan.returnCondition ?? null,
+    returnNote: loan.returnNote ?? '',
     status: loanStatus(loan, day),
   };
 }
@@ -75,7 +77,11 @@ export function createApp(repository, clock = () => new Date()) {
       throw new InputError('Invalid checkout ID.');
     }
     const now = clock();
-    const loan = await repository.markReturned(req.params.id, now);
+    if (req.is('*/*') && !req.is('application/json')) {
+      return res.status(415).json({ message: 'Send return data as application/json.' });
+    }
+    const details = readReturn(req.body);
+    const loan = await repository.markReturned(req.params.id, now, details);
     if (!loan) return res.status(404).json({ message: 'Checkout not found.' });
     res.json(present(loan, today(now)));
   }));

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { returnConditions } from '../server/loans.js';
 
 const inputs = [
   { name: 'asset', label: 'Equipment name', maxLength: 80, placeholder: 'Canon EOS R50' },
@@ -57,7 +58,21 @@ export function LoanDialog({ day, onClose, onSave, loan, kind }) {
               aria-describedby={error?.fields?.due ? 'due-error' : undefined} />
             {error?.fields?.due && <span id="due-error" className="field-error">{error.fields.due}</span>}
           </label>
-        </div> : loan ? <p>Mark <strong>{loan.asset}</strong> ({loan.tag}) as returned by {loan.borrower}?</p> :
+        </div> : loan ? <div className="form-grid">
+          <p className="full">Record the return of <strong>{loan.asset}</strong> ({loan.tag}) from {loan.borrower}.</p>
+          <label className="full">Return condition
+            <select name="returnCondition" required disabled={pending} defaultValue="" aria-invalid={Boolean(error?.fields?.returnCondition)}>
+              <option value="" disabled>Select condition</option>
+              {Object.entries(returnConditions).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+            </select>
+            {error?.fields?.returnCondition && <span className="field-error">{error.fields.returnCondition}</span>}
+          </label>
+          <label className="full">Return notes <span className="quiet">(optional)</span>
+            <textarea name="returnNote" rows={3} maxLength={500} disabled={pending} placeholder="Condition, missing parts or follow-up needed"
+              aria-invalid={Boolean(error?.fields?.returnNote)} />
+            {error?.fields?.returnNote && <span className="field-error">{error.fields.returnNote}</span>}
+          </label>
+        </div> :
           <div className="form-grid">
             {inputs.map(({ name, label, ...props }) => {
               const issue = error?.fields?.[name];

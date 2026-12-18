@@ -62,3 +62,24 @@ export function readDueChange(body, now) {
   if (Object.keys(fields).length) throw new InputError('Check the due date.', fields);
   return { due: body.due, previousDue: body.previousDue };
 }
+
+export const returnConditions = {
+  good: 'Good condition',
+  damaged: 'Damaged',
+  'missing-accessories': 'Missing accessories',
+  'needs-inspection': 'Needs inspection',
+};
+
+export function readReturn(body = {}) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new InputError('Send a JSON return record.');
+  const { returnCondition = null, returnNote = '' } = body;
+  const fields = {};
+  if (returnCondition !== null && (typeof returnCondition !== 'string' || !Object.hasOwn(returnConditions, returnCondition))) {
+    fields.returnCondition = 'Choose a valid return condition.';
+  }
+  if (typeof returnNote !== 'string' || returnNote.trim().length > 500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(returnNote)) {
+    fields.returnNote = 'Enter a valid return note of up to 500 characters.';
+  }
+  if (Object.keys(fields).length) throw new InputError('Check the return details.', fields);
+  return { returnCondition, returnNote: returnNote.trim() };
+}

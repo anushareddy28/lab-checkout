@@ -25,9 +25,9 @@ const repository = {
     if (row && !row.returnedAt && row.due === previousDue) row.due = due;
     return row;
   },
-  async markReturned(id, now) {
+  async markReturned(id, now, details) {
     const row = records.find(record => record._id === id);
-    if (row) row.returnedAt ??= now;
+    if (row && !row.returnedAt) Object.assign(row, details, { returnedAt: now });
     return row;
   },
 };
@@ -149,6 +149,22 @@ test('database connectivity errors are reported without exposing connection deta
 test('register responses expose the documented checkout fields only', async () => {
   const row = await repository.create({ ...valid, tag: 'PRIVATE-01', internal: 'test-only metadata' }, day);
   const listed = (await (await fetch(base)).json()).loans.find(loan => loan.id === row._id);
-  assert.deepEqual(Object.keys(listed).sort(), ['asset', 'borrower', 'createdAt', 'due', 'id', 'note', 'returnedAt', 'status', 'tag']);
+  assert.deepEqual(Object.keys(listed).sort(), ['asset', 'borrower', 'createdAt', 'due', 'id', 'note', 'returnCondition', 'returnNote', 'returnedAt', 'status', 'tag']);
   assert.equal(listed.returnedAt, null);
+});
+
+
+test('records return condition and notes once, preserving them on a repeated return', async () => {
+  const created = await (await submit({ ...valid, tag: 'COND-01' })).json();
+  const patch = details => fetch(`${base}/${created.id}/return`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(details),
+  });
+  assert.equal((await patch({ returnCondition: 'unknown' })).status, 400);
+  const returned = await (await patch({ returnCondition: 'damaged', returnNote: 'Bent leg' })).json();
+  assert.equal(returned.returnCondition, 'damaged');
+  assert.equal(returned.returnNote, 'Bent leg');
+  const retry = await (await patch({ returnCondition: 'good' })).json();
+  assert.equal(retry.returnCondition, 'damaged');
+  assert.equal(retry.returnNote, 'Bent leg');
+  assert.equal(retry.returnedAt, returned.returnedAt);
 });

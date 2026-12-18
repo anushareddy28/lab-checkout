@@ -96,6 +96,8 @@ try {
   await page.getByText('Camera kit due date updated.', { exact: true }).waitFor();
   assert.equal((await mongo.db(database).collection('loans').findOne({ tag: 'CAM-01' })).due, due);
   await row.getByRole('button', { name: 'Return', exact: true }).click();
+  await page.getByRole('dialog').getByLabel('Return condition').selectOption('damaged');
+  await page.getByRole('dialog').getByLabel('Return notes', { exact: false }).fill('Lens cap missing');
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm return' }).click();
   await row.getByText('Returned', { exact: true }).waitFor();
   await page.reload();
@@ -104,6 +106,8 @@ try {
   const recorded = await mongo.db(database).collection('loans').findOne({ tag: 'CAM-01' });
   assert.ok(recorded?.returnedAt instanceof Date);
   assert.equal(recorded.open, false);
+  assert.equal(recorded.returnCondition, 'damaged');
+  assert.equal(recorded.returnNote, 'Lens cap missing');
 
   const next = await createCheckout('CAM-01');
   await next.waitFor({ state: 'hidden' });
