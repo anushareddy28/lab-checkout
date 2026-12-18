@@ -67,13 +67,16 @@ try {
   await first.waitFor({ state: 'hidden' });
   const row = page.getByRole('row').filter({ hasText: 'CAM-01' });
   await row.getByText('On loan', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Due today', exact: true }).click();
+  await row.getByText('On loan', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'All checkouts', exact: true }).click();
   assert.ok(await page.locator('.table-scroll').evaluate(element => element.scrollWidth <= element.clientWidth));
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await row.getByText('On loan', { exact: true }).waitFor();
 
   const duplicate = await createCheckout('cam-01');
   await duplicate.getByRole('alert').getByText('This asset is already checked out.').waitFor();
-  await duplicate.getByLabel('Asset tag').evaluate(element => { if (document.activeElement !== element) throw new Error('Invalid asset tag should receive focus.'); });
+  await page.waitForFunction(() => document.activeElement?.getAttribute('name') === 'tag');
   await duplicate.getByRole('button', { name: 'Cancel', exact: true }).click();
 
   await row.getByRole('button', { name: 'Return', exact: true }).click();

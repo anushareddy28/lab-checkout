@@ -8,7 +8,7 @@ const statuses = {
   overdue: { label: 'Overdue', icon: CalendarClock },
   returned: { label: 'Returned', icon: Check },
 };
-const tabs = [['all', 'All checkouts'], ['active', 'Active'], ['overdue', 'Overdue'], ['returned', 'Returned']];
+const tabs = [['all', 'All checkouts'], ['active', 'Active'], ['due-today', 'Due today'], ['overdue', 'Overdue'], ['returned', 'Returned']];
 const dateFormat = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const formatDate = value => dateFormat.format(new Date(value));
 
@@ -72,10 +72,14 @@ export function App() {
   const returned = loans.filter(loan => loan.status === 'returned').length;
   const active = loans.length - returned;
   const term = query.trim().toLowerCase();
-  const visible = loans.filter(loan =>
-    (filter === 'all' || (filter === 'active' ? loan.status !== 'returned' : loan.status === filter)) &&
-    (!term || [loan.asset, loan.tag, loan.borrower].some(value => value.toLowerCase().includes(term))),
-  );
+  const visible = loans.filter(loan => {
+    const matchesFilter = filter === 'all'
+      || (filter === 'active' && loan.status !== 'returned')
+      || (filter === 'due-today' && loan.status === 'out' && loan.due === data.day)
+      || loan.status === filter;
+    const matchesSearch = !term || [loan.asset, loan.tag, loan.borrower].some(value => value.toLowerCase().includes(term));
+    return matchesFilter && matchesSearch;
+  });
 
   return (
     <>
