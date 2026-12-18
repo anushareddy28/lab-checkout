@@ -27,7 +27,7 @@ async function reservePort() {
 async function waitForApi(base, server) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     if (server.failure || server.exitCode !== null) throw new Error('The application exited during startup.');
-    const response = await fetch(base + '/api/loans', { signal: AbortSignal.timeout(1000) }).catch(() => null);
+    const response = await fetch(base + '/api/health', { signal: AbortSignal.timeout(1000) }).catch(() => null);
     if (response?.ok) return;
     await delay(100);
   }
@@ -49,7 +49,11 @@ try {
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 390, height: 820 }, hasTouch: true });
   page.setDefaultTimeout(7000);
+  await page.route('**/api/loans', route => route.abort(), { times: 1 });
   await page.goto(base);
+  await page.getByRole('alert').getByText('Could not reach the checkout service.', { exact: false }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'New checkout' }).isEnabled(), false);
+  await page.getByRole('button', { name: 'Try again' }).click();
   await page.getByText('No checkouts yet.').waitFor();
 
   const serverDay = await (await fetch(base + '/api/loans')).json();
@@ -59,6 +63,7 @@ try {
     await form.getByLabel('Equipment name').fill(equipment);
     await form.getByLabel('Asset tag').fill(tag);
     await form.getByLabel('Borrower').fill('Test Borrower');
+    await form.getByLabel('Notes', { exact: false }).fill(equipment === 'Tripod' ? 'Travel bag' : 'SD card');
     await form.getByLabel('Due date').fill(serverDay.day);
     await form.getByRole('button', { name: 'Create checkout' }).click();
     return form;
@@ -109,7 +114,12 @@ try {
   await page.getByLabel('Sort checkouts').selectOption('equipment');
   assert.ok((await page.getByRole('row').nth(1).innerText()).includes('CAM-01'));
   await page.getByRole('button', { name: 'Active', exact: true }).click();
-  await page.getByLabel('Search equipment, asset tag, borrower or notes').fill('TR-02');
+  const search = page.getByLabel('Search equipment, asset tag, borrower or notes');
+  await search.fill('missing item');
+  await page.getByText('No checkouts match these filters.').waitFor();
+  await page.getByRole('button', { name: 'Clear search', exact: true }).click();
+  await search.fill('Travel bag');
+  await page.getByRole('row').filter({ hasText: 'TR-02' }).waitFor();
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV', exact: true }).click();
   const download = await downloading;
