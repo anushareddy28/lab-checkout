@@ -64,7 +64,9 @@ td.due { white-space: nowrap; }
 .mobile-label { display: none; }
 .borrower { overflow-wrap: anywhere; }
 details { color: var(--quiet); margin-top: 5px; font-size: 12px; }
-details p { max-width: 260px; white-space: pre-wrap; overflow-wrap: anywhere; }
+details dl { margin: 7px 0; max-width: 260px; }
+details dt { font-weight: 650; margin-top: 5px; }
+details dd { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .status, .return-button { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
 .status { padding: 4px 8px; border-radius: 5px; font-weight: 635; }
 .status.out { background: #edf3ee; color: #28573c; }

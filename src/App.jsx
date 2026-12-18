@@ -12,6 +12,8 @@ const statuses = {
 const tabs = [['all', 'All checkouts'], ['active', 'Active'], ['due-today', 'Due today'], ['overdue', 'Overdue'], ['returned', 'Returned']];
 const dateFormat = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const formatDate = value => dateFormat.format(new Date(value));
+const timestampFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+const formatTimestamp = value => `${timestampFormat.format(new Date(value))} UTC`;
 
 export function App() {
   const [data, setData] = useState(null);
@@ -192,7 +194,12 @@ function LoanRow({ loan, onReturn }) {
   const { label, icon: Icon } = statuses[loan.status];
   return <tr role="row">
     <td role="cell" className="equipment"><strong>{loan.asset}</strong><span className="asset-tag">{loan.tag}</span>
-      {loan.note && <details><summary>Notes</summary><p>{loan.note}</p></details>}</td>
+      <details className="loan-details"><summary>Loan details</summary>
+        <dl><dt>Checked out</dt><dd>{formatTimestamp(loan.createdAt)}</dd>
+          {loan.returnedAt && <><dt>Returned on</dt><dd>{formatTimestamp(loan.returnedAt)}</dd></>}
+          {loan.note && <><dt>Notes</dt><dd>{loan.note}</dd></>}
+        </dl>
+      </details></td>
     <td role="cell" className="borrower"><span className="mobile-label" aria-hidden="true">Borrower</span>{loan.borrower}</td>
     <td role="cell" className={`due ${loan.status === 'overdue' ? 'due-late' : ''}`}><span className="mobile-label" aria-hidden="true">Due date</span>{formatDate(loan.due)}</td>
     <td role="cell" className="loan-status"><span className={`status ${loan.status}`}><Icon size={14} />{label}</span></td>
